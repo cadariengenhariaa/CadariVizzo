@@ -99,8 +99,6 @@ class AppCDE(tk.Tk):
         self.carregar_obras()
         self._montar_shell()
         self.abrir_tela_home()
-        self.bind_all("<Control-k>", lambda e: self.barra_topo.focar_busca())
-        self.bind_all("<Control-K>", lambda e: self.barra_topo.focar_busca())
         # obra/disciplina/projetista agora são escolhidos ao INICIAR uma
         # verificação (tela "Verificações"), não num pop-up logo após o login
 
@@ -108,6 +106,7 @@ class AppCDE(tk.Tk):
     # MOLDURA (barra lateral + barra superior + conteúdo)
     # ==========================================
     def _montar_shell(self):
+        self._cache_telas = {}  # a moldura vai ser recriada: telas guardadas morrem junto
         if getattr(self, "raiz_ui", None) is not None:
             self.raiz_ui.destroy()
         self.raiz_ui = tk.Frame(self, bg=TEMA["pagina"])
@@ -142,6 +141,9 @@ class AppCDE(tk.Tk):
     def _navegar(self, chave, sub=None):
         self.navegacao_ativa = (chave, sub)
         self._atualizar_barras(so_lateral=True)
+        barra = getattr(self, "barra_topo", None)
+        if barra is not None and barra.winfo_exists():
+            barra.definir_pagina(chave, sub)  # nome da página na barra superior
 
     def alternar_barra_lateral(self):
         self.barra_lateral_recolhida = not self.barra_lateral_recolhida
@@ -349,7 +351,7 @@ class AppCDE(tk.Tk):
         if self.tela_atual is not None and hasattr(self.tela_atual, "sincronizar"):
             self.tela_atual.sincronizar()
         elif self.tela_atual is None:
-            self.abrir_tela_home()
+            self.abrir_tela_home(forcar=True)
         self._atualizar_barras()
         messagebox.showinfo("Sincronização", "Banco de dados atualizado com as modificações da rede.")
 
@@ -422,37 +424,196 @@ class AppCDE(tk.Tk):
     # NAVEGAÇÃO ENTRE TELAS
     # ==========================================
     def limpar_container(self):
+        """Tira a tela atual da área de conteúdo. Telas guardadas no cache
+        só são escondidas (pack_forget); as demais são destruídas."""
+        guardadas = {id(f) for _c, f in self._cache_telas.values()}
         for widget in self.main_container.winfo_children():
-            widget.destroy()
+            if id(widget) in guardadas:
+                if widget.winfo_manager() and hasattr(widget, "ao_esconder"):
+                    widget.ao_esconder()  # desfaz o que a tela mudou fora dela (ex.: barra superior)
+                widget.pack_forget()
+            else:
+                widget.destroy()
         self.tela_atual = None
+        self._chave_tela = None
 
-    def abrir_tela_home(self):
+    def abrir_tela_home(self, forcar=False):
         """Início não passa por `_abrir_modulo` (tela_atual fica None):
         não tem estado próprio para sincronizar/preservar."""
+        if not forcar and self._mesma_tela(("inicio",)):
+            return
+        if not self._iniciar_navegacao(TelaInicio):
+            return
+        try:
+            self.limpar_container()
+            self.tela_cheia = False
+            self._aplicar_tela_cheia()
+            TelaInicio(self.main_container, self).pack(fill=tk.BOTH, expand=True)
+            self._reabrir_ultima_tela = self.abrir_tela_home
+            self._navegar("inicio")
+            self._chave_tela = ("inicio",)
+        finally:
+            self._finalizar_navegacao()
+
+    # --- Troca de tela com bloqueio ("Carregando…") ---
+    # Enquanto uma tela é montada, a janela inteira fica coberta por um
+    # aviso de carregamento e recebe um grab: cliques e teclas não chegam
+    # aos menus. Isso impede a reentrada (ex.: duplo clique no menu
+    # destruindo a tela que ainda estava sendo aberta -> "bad window path").
+    _navegando = False
+
+    def _iniciar_navegacao(self, classe=None):
+        """Retorna False se já há uma troca de tela em andamento."""
+        if self._navegando:
+            return False
+        self._navegando = True
+        self._mostrar_carregando(classe)
+        return True
+
+    _chave_tela = None
+    _cache_telas = {}
+
+    # --- Cache de telas ---
+    # Depois da 1ª visita, a tela não é destruída ao sair: fica escondida e,
+    # na volta, reaparece na hora e só chama `sincronizar()` para atualizar
+    # os dados. Uma entrada por classe; se a mesma tela for pedida com
+    # outros parâmetros (ex.: Consulta com outra busca), a antiga é trocada.
+    # Os visualizadores PDF/IFC ficam fora (pesados e presos a um arquivo).
+    def _tela_do_cache(self, classe, chave):
+        item = self._cache_telas.get(classe)
+        if item is None:
+            return None
+        chave_guardada, frame = item
+        if chave_guardada == chave and frame.winfo_exists():
+            return frame
+        del self._cache_telas[classe]  # parâmetros mudaram: monta de novo
+        if frame.winfo_exists() and frame is not self.tela_atual:
+            frame.destroy()
+        return None
+
+    def _mostrar_do_cache(self, frame, chave, navegacao):
         self.limpar_container()
         self.tela_cheia = False
         self._aplicar_tela_cheia()
-        TelaInicio(self.main_container, self).pack(fill=tk.BOTH, expand=True)
-        self._reabrir_ultima_tela = self.abrir_tela_home
-        self._navegar("inicio")
-
-    def _abrir_modulo(self, classe_frame, navegacao=None, tela_cheia=False, **kwargs):
-        self.limpar_container()
-        self.tela_cheia = tela_cheia
-        self._aplicar_tela_cheia()
-        frame = classe_frame(self.main_container, self, **kwargs)
         frame.pack(fill=tk.BOTH, expand=True)
         self.tela_atual = frame
+        self._chave_tela = chave
+        if hasattr(frame, "ao_mostrar"):
+            frame.ao_mostrar()
         if navegacao:
             self._navegar(*navegacao)
-        # Força o Windows a repintar a janela: trocar de tela destrói uma
-        # árvore de widgets grande e constrói outra pesada na sequência
-        # (ex.: o IFC viewer, que cria uma janela nativa do VTK) sem ceder
-        # o controle pro loop de eventos entre os dois passos — às vezes
-        # isso deixa a área da janela em preto até algum evento de
-        # foco/redimensionamento forçar o repaint.
-        self.update()
+        if hasattr(frame, "sincronizar"):
+            try:
+                frame.sincronizar()  # dados podem ter mudado enquanto estava escondida
+            except tk.TclError:
+                pass
         frame.focus_set()
+        return frame
+
+    def _mesma_tela(self, chave):
+        """True se `chave` é a tela já aberta (e ela ainda existe)."""
+        if self._chave_tela != chave:
+            return False
+        filhos = self.main_container.winfo_children()
+        return bool(filhos) and all(f.winfo_exists() for f in filhos)
+
+    def _finalizar_navegacao(self):
+        self._esconder_carregando()
+        self._navegando = False
+
+    _NOMES_TELAS = {
+        "TelaProjetos": "Projetos", "PDFViewerFrame": "Validação Pranchas",
+        "IFCViewerFrame": "Validação Modelo", "TelaVerificacao": "Verificações",
+        "ConsultaFrame": "Consulta", "PainelUsuarios": "Gerenciar Usuários",
+        "TelaInicio": "Início",
+    }
+
+    def _mostrar_carregando(self, classe=None):
+        """Cobre só a área de conteúdo (menu e barra do topo continuam
+        visíveis) com um cartão da marca. O grab bloqueia a janela toda."""
+        if getattr(self, "_overlay_carregando", None) is not None:
+            return
+        from ui.componentes import Cartao
+        from ui.shell import imagem_marca
+
+        nome = self._NOMES_TELAS.get(getattr(classe, "__name__", ""), "")
+        if not nome and classe in (TelaDashboard, PainelControle, TelaConformidade, TelaEquipe):
+            nome = "Dashboard"
+
+        overlay = tk.Frame(self, bg=TEMA["pagina"], cursor="watch")
+        alvo = self.main_container if self.main_container.winfo_ismapped() else self
+        overlay.place(in_=alvo, relx=0, rely=0, relwidth=1, relheight=1)
+
+        cartao = Cartao(overlay, raio=16, padding=(40, 28))
+        cartao.place(relx=0.5, rely=0.45, anchor="center")
+        corpo = cartao.corpo
+        self._img_carregando = imagem_marca(52, overlay)
+        tk.Label(corpo, image=self._img_carregando, bg=TEMA["card"]).pack()
+        tk.Label(corpo, text=f"Abrindo {nome}" if nome else "Carregando",
+                 bg=TEMA["card"], fg=TEMA["titulo"], font=fonte(12, "bold")).pack(pady=(16, 2))
+        tk.Label(corpo, text="Só um instante…", bg=TEMA["card"], fg=TEMA["texto_fraco"],
+                 font=fonte(9)).pack()
+        # barrinha de progresso discreta (estática: o Tk fica ocupado
+        # montando a tela, então uma animação ficaria congelada)
+        trilho = tk.Frame(corpo, bg=TEMA["campo"], width=160, height=4)
+        trilho.pack(pady=(18, 0))
+        trilho.pack_propagate(False)
+        tk.Frame(trilho, bg=TEMA["acento"], width=64, height=4).place(x=48, y=0)
+
+        overlay.lift()
+        self._overlay_carregando = overlay
+        try:
+            overlay.grab_set()
+        except tk.TclError:
+            pass  # janela ainda não visível: só o sinalizador já protege
+        overlay.update_idletasks()  # pinta o aviso antes do trabalho pesado
+
+    def _esconder_carregando(self):
+        overlay = getattr(self, "_overlay_carregando", None)
+        self._overlay_carregando = None
+        if overlay is None:
+            return
+        try:
+            overlay.grab_release()
+            overlay.destroy()
+        except tk.TclError:
+            pass
+
+    def _abrir_modulo(self, classe_frame, navegacao=None, tela_cheia=False, **kwargs):
+        """Troca a tela da área de conteúdo. Retorna a nova tela, ou None se
+        já havia uma troca em andamento (clique repetido é ignorado).
+        Se a tela pedida já é a que está aberta (mesma classe e mesmos
+        parâmetros), não recarrega: só devolve a tela atual."""
+        chave = (classe_frame, tela_cheia, tuple(sorted((k, repr(v)) for k, v in kwargs.items())))
+        if self._mesma_tela(chave):
+            return self.tela_atual
+        if self._navegando:
+            return None
+        guardada = self._tela_do_cache(classe_frame, chave)
+        if guardada is not None:
+            return self._mostrar_do_cache(guardada, chave, navegacao)
+        if not self._iniciar_navegacao(classe_frame):
+            return None
+        try:
+            self.limpar_container()
+            self.tela_cheia = tela_cheia
+            self._aplicar_tela_cheia()
+            frame = classe_frame(self.main_container, self, **kwargs)
+            frame.pack(fill=tk.BOTH, expand=True)
+            self.tela_atual = frame
+            self._chave_tela = chave
+            if not tela_cheia:  # visualizadores PDF/IFC (tela cheia) não vão pro cache
+                self._cache_telas[classe_frame] = (chave, frame)
+            if navegacao:
+                self._navegar(*navegacao)
+            # Força o Windows a repintar a janela (evita área preta depois de
+            # trocar para telas pesadas, como o IFC viewer). Os cliques que
+            # chegarem aqui vão para o overlay (grab), não para os menus.
+            self.update()
+        finally:
+            self._finalizar_navegacao()
+        if frame.winfo_exists():
+            frame.focus_set()
         return frame
 
     # --- Validação de pranchas (PDF) / modelos (IFC) ---
@@ -466,13 +627,13 @@ class AppCDE(tk.Tk):
 
     def abrir_tela_visualizador_pdf(self, pasta_inicial=None):
         tela = self._abrir_modulo(PDFViewerFrame, ("pdf",), tela_cheia=True)
-        if pasta_inicial:
+        if tela and pasta_inicial:
             self.after(100, lambda: tela.open_pdf(initialdir=pasta_inicial))
         return tela
 
     def abrir_tela_visualizador_ifc(self, pasta_inicial=None):
         tela = self._abrir_modulo(IFCViewerFrame, ("ifc",), tela_cheia=True)
-        if pasta_inicial and hasattr(tela, "lbl_modelo"):
+        if tela and pasta_inicial and hasattr(tela, "lbl_modelo"):
             self.after(100, lambda: tela.abrir_ifc(initialdir=pasta_inicial))
         return tela
 
@@ -506,7 +667,8 @@ class AppCDE(tk.Tk):
                 self.after(50, carregar)
         else:
             tela = self.abrir_tela_visualizador_pdf()
-            tela.reabrir_arquivo(caminho, pagina)
+            if tela:
+                tela.reabrir_arquivo(caminho, pagina)
         return tela
 
     def abrir_tela_verificacao(self, tipo_doc="pdf", obra=None):

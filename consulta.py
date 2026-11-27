@@ -361,7 +361,8 @@ class ConsultaFrame(tk.Frame):
                 tela._carregar_ifc(caminho, limpar_existente=True)
         else:
             tela = self.app.abrir_tela_visualizador_pdf()
-            tela.reabrir_arquivo(caminho, issue.get("page") or 0)
+            if tela:
+                tela.reabrir_arquivo(caminho, issue.get("page") or 0)
 
     def sincronizar(self):
         self.atualizar_lista()

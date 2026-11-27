@@ -179,12 +179,7 @@ class TelaProjetos(tk.Frame):
         self.pagina = tk.Frame(area.interno, bg=TEMA["pagina"])
         self.pagina.pack(fill=tk.BOTH, expand=True, padx=32, pady=(24, 28))
 
-        eh_pdf = tipo_doc == "pdf"
-        migalhas = [("Início", app.abrir_tela_home), ("Meus projetos" if eh_pdf else "Meus modelos", None)]
-        cab, _ = cabecalho_pagina(self.pagina, None, "", migalhas=migalhas)
-        for filho in cab.winfo_children()[1:]:
-            filho.destroy()  # só as migalhas; o título vai no banner
-        cab.pack(fill=tk.X)
+        # migalhas e nome da página ficam na barra superior; o título vai no banner
 
         self._banner()
         self._barra_filtros()

@@ -74,19 +74,20 @@ class TelaInicio(tk.Frame):
         cab.pack(fill=tk.X, pady=(0, 18))
         acoes = tk.Frame(direita, bg=TEMA["pagina"])
         acoes.pack(anchor="e", pady=(0, 14))
+        # última atualização: um botão com a hora (informativo) e, colado
+        # nele, um botão só com o ícone para buscar as alterações da rede
+        ultima = self.app.ultima_sincronizacao
+        hora = Botao(acoes, rotulo_dia_hora(ultima) if ultima else "Sem atualização",
+                     variante="secundario", icone=Icone.RELOGIO, altura=36, tamanho_fonte=9, negrito=False)
+        hora.configure(cursor="arrow")
+        hora.unbind("<Enter>")  # só informa: sem efeito de passar o mouse
+        hora.pack(side=tk.LEFT, padx=(0, 4))
+        Botao(acoes, "", variante="secundario", icone=Icone.ATUALIZAR, altura=36, largura=36,
+              tamanho_fonte=10, comando=lambda: self.app.sincronizar_banco()).pack(side=tk.LEFT, padx=(0, 16))
         Botao(acoes, "Verificar modelo (IFC)", variante="secundario", icone=Icone.CUBO, altura=36, tamanho_fonte=9,
               comando=lambda: self.app.abrir_tela_verificacao("ifc")).pack(side=tk.LEFT, padx=(0, 8))
         Botao(acoes, "Iniciar verificação (PDF)", variante="primario", icone=Icone.LISTA_CHECK, altura=36,
               tamanho_fonte=9, comando=lambda: self.app.abrir_tela_verificacao("pdf")).pack(side=tk.LEFT)
-        bloco = tk.Frame(direita, bg=TEMA["pagina"], cursor="hand2")
-        bloco.pack(anchor="e", pady=(0, 4))
-        icone(bloco, Icone.RELOGIO, 13, cor=TEMA["acento"]).pack(side=tk.LEFT, padx=(0, 10))
-        textos = tk.Frame(bloco, bg=TEMA["pagina"])
-        textos.pack(side=tk.LEFT)
-        rotulo(textos, espacar("Última atualização"), 8, "semi", cor=TEMA["eyebrow"]).pack(anchor="w")
-        rotulo(textos, rotulo_dia_hora(self.app.ultima_sincronizacao), 10, "semi").pack(anchor="w")
-        for w in (bloco, textos, *textos.winfo_children()):
-            w.bind("<Button-1>", lambda e: self.app.sincronizar_banco())
 
     def _issues_atribuidas(self):
         pendentes = issues_pendentes_de(self.app.issues, self.nome)
