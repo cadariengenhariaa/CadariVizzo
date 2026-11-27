@@ -268,35 +268,38 @@ class BotaoRedondo(tk.Canvas):
 
 class BarraTopo(tk.Frame):
     def __init__(self, parent, app):
+        # moldura transparente + cartão arredondado, alinhado ao topo da
+        # barra lateral (mesmo afastamento de 10px e mesmo raio)
         super().__init__(parent, bg=TEMA["pagina"])
         self.app = app
-        linha = tk.Frame(self, bg=TEMA["pagina"])
-        linha.pack(fill=tk.X, padx=(24, 20), pady=10)
+        cartao = Cartao(self, raio=14, padding=(14, 9))
+        cartao.pack(fill=tk.X, padx=10, pady=(10, 4))
+        linha = tk.Frame(cartao.corpo, bg=TEMA["card"])
+        linha.pack(fill=tk.X)
 
         self.busca = CampoArredondado(linha, placeholder="Buscar projetos, arquivos ou responsáveis...",
-                                      icone_esquerda=Icone.BUSCA, largura=470, altura=40,
-                                      cor=TEMA["campo"], borda=TEMA["campo"], extra_direita=48)
+                                      icone_esquerda=Icone.BUSCA, largura=460, altura=40, tamanho_fonte=10,
+                                      cor=TEMA["campo"], borda=TEMA["campo"], extra_direita=54)
         self.busca.pack(side=tk.LEFT)
         self.busca.bind("<Configure>", self._desenhar_atalho, add="+")
         self.busca.entry.bind("<Return>", self._buscar)
         self.busca.entry.bind("<Escape>", lambda e: (self.busca.set(""), self.focus_set()))
 
-        direita = tk.Frame(linha, bg=TEMA["pagina"])
+        direita = tk.Frame(linha, bg=TEMA["card"])
         direita.pack(side=tk.RIGHT)
         pendentes = issues_pendentes_de(app.issues, (app.usuario_atual or {}).get("nome"))
         BotaoRedondo(direita, Icone.SOL if TEMA.esta_escuro() else Icone.OLHO if TEMA.eh_daltonico()
-                     else Icone.LUA, app.abrir_menu_tema).pack(side=tk.LEFT, padx=6)
+                     else Icone.LUA, app.abrir_menu_tema).pack(side=tk.LEFT, padx=(0, 10))
         BotaoRedondo(direita, Icone.SINO, self._notificacoes, ponto=bool(pendentes)).pack(side=tk.LEFT)
 
-        tk.Frame(self, bg=TEMA["card_borda"], height=1).pack(fill=tk.X, side=tk.BOTTOM)
 
     def _desenhar_atalho(self, evento):
         c = self.busca
         c.delete("atalho")
         x1 = evento.width - 10
-        retangulo_arredondado(c, x1 - 40, 9, x1, evento.height - 9, 5, TEMA["card"], TEMA["card_borda"],
+        retangulo_arredondado(c, x1 - 46, 9, x1, evento.height - 9, 5, TEMA["card"], TEMA["card_borda"],
                               tag="atalho")
-        c.create_text(x1 - 20, evento.height / 2, text="Ctrl K", font=fonte(7), fill=TEMA["texto_fraco"],
+        c.create_text(x1 - 23, evento.height / 2, text="Ctrl K", font=("Consolas", 8), fill=TEMA["titulo"],
                       tags=("atalho",))
 
     def focar_busca(self):

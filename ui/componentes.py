@@ -745,12 +745,12 @@ class CampoArredondado(tk.Canvas):
     def _redesenhar(self, evento):
         w, h = evento.width, evento.height
         self.delete("fundo")
-        retangulo_arredondado(self, 0, 0, w, h, 8, self.cor, self.borda, tag="fundo")
+        retangulo_arredondado(self, 0, 0, w, h, 10 if h >= 40 else 8, self.cor, self.borda, tag="fundo")
         x = 12
         if self.icone_esquerda:
-            self.create_text(12, h / 2, text=self.icone_esquerda, font=(FONTE_ICONE, 10),
-                             fill=TEMA["texto_fraco"], anchor="w", tags=("fundo",))
-            x = 36
+            self.create_text(14, h / 2, text=self.icone_esquerda, font=(FONTE_ICONE, 11),
+                             fill=TEMA["titulo"], anchor="w", tags=("fundo",))
+            x = 40
         direita = 12 + (self.extra_direita or 0)
         self.coords(self._janela, x, h / 2)
         self.itemconfig(self._janela, width=max(10, w - x - direita), height=h - 12)
