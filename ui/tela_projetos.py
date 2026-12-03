@@ -25,6 +25,7 @@ from ui.componentes import (
     AreaRolavel,
     BarraSegmentada,
     Botao,
+    CampoArredondado,
     Cartao,
     Icone,
     Pilula,
@@ -41,6 +42,13 @@ from ui.componentes import (
 COLUNAS = 3
 ALTURA_MINIATURA = 150
 SITUACAO_EXIBIDA = {"Certificado": "Certificação"}
+
+
+def _normalizar(texto):
+    """Minúsculas e sem acentos, para a busca ignorar maiúsculas/acentos."""
+    import unicodedata
+    texto = unicodedata.normalize("NFKD", str(texto or "").lower())
+    return "".join(ch for ch in texto if not unicodedata.combining(ch))
 
 
 def _hex(cor):
@@ -169,6 +177,8 @@ class TelaProjetos(tk.Frame):
         self.app = app
         self.tipo_doc = tipo_doc
         self.filtro = "Todos"
+        self.busca = ""
+        self._busca_pendente = None
         self._fotos = {}
         self._pranchas = {}       # obra -> (originais, certificadas, revisão) das pastas VRF
         self._lbl_detalhes = {}
@@ -249,7 +259,16 @@ class TelaProjetos(tk.Frame):
     def _barra_filtros(self):
         linha = tk.Frame(self.pagina, bg=TEMA["pagina"])
         linha.pack(fill=tk.X, pady=(0, 16))
+        self.campo_busca = CampoArredondado(
+            linha, placeholder="Buscar por CA ou nome da obra", icone_esquerda=Icone.BUSCA,
+            largura=320, altura=34, cor="#FFFFFF", tamanho_fonte=10)
+        self.campo_busca.entry.config(bg="#FFFFFF", fg=TEMA["texto_fraco"], insertbackground="#1F2A30")
+        self.campo_busca.pack(side=tk.LEFT, padx=(0, 16))
         Segmentado(linha, list(FILTROS_PROJETOS), valor=self.filtro, comando=self._ao_filtrar).pack(side=tk.LEFT)
+        # fundo sempre branco: garante texto escuro também no tema escuro
+        self.campo_busca.entry.bind("<FocusIn>", lambda e: self.campo_busca.entry.config(fg="#1F2A30"), add="+")
+        self.campo_busca.entry.bind("<KeyRelease>", self._ao_digitar, add="+")
+        self.campo_busca.entry.bind("<Escape>", lambda e: (self.campo_busca.set(""), self._ao_digitar()), add="+")
         self.lbl_contagem = tk.Frame(linha, bg=TEMA["pagina"])
         self.lbl_contagem.pack(side=tk.RIGHT)
         eh_pdf = self.tipo_doc == "pdf"
@@ -264,6 +283,29 @@ class TelaProjetos(tk.Frame):
         rotulo(self.lbl_contagem, f" projeto{'s' if n != 1 else ''} encontrado{'s' if n != 1 else ''}", 10,
                cor=TEMA["texto"]).pack(side=tk.LEFT)
 
+    def _ao_digitar(self, _e=None):
+        """Busca enquanto digita (com um pequeno atraso para não remontar a
+        grade a cada tecla)."""
+        if self._busca_pendente:
+            self.after_cancel(self._busca_pendente)
+        self._busca_pendente = self.after(180, self._aplicar_busca)
+
+    def _aplicar_busca(self):
+        self._busca_pendente = None
+        texto = self.campo_busca.get().strip()
+        if texto != self.busca:
+            self.busca = texto
+            self._montar_cartoes()
+
+    def _casa_busca(self, p):
+        termo = _normalizar(self.busca)
+        if not termo:
+            return True
+        info = getattr(self.app, "obras_info", {}).get(p["obra"], {})
+        alvo = " ".join(str(x) for x in (p["obra"], info.get("nome") or "", info.get("codigo") or ""))
+        alvo = _normalizar(alvo)
+        return all(t in alvo or t in alvo.replace("-", "").replace(" ", "") for t in termo.split())
+
     def _ao_filtrar(self, valor):
         self.filtro = valor
         self._montar_cartoes()
@@ -272,11 +314,16 @@ class TelaProjetos(tk.Frame):
     def _montar_cartoes(self):
         for w in self.grade.winfo_children():
             w.destroy()
-        projetos = filtrar_projetos(self.resumos, self.filtro)
+        projetos = [p for p in filtrar_projetos(self.resumos, self.filtro) if self._casa_busca(p)]
         self._atualizar_contagem(len(projetos))
         if not projetos:
             vazio = Cartao(self.grade, padding=(24, 30))
             vazio.grid(row=0, column=0, columnspan=COLUNAS, sticky="ew")
+            if self.busca:
+                rotulo(vazio.corpo, f"Nenhum projeto encontrado para \"{self.busca}\"", 13, "semi").pack()
+                rotulo(vazio.corpo, "Tente o código do CA (ex.: CA-1233A) ou parte do nome da obra.", 10,
+                       cor=TEMA["texto_fraco"]).pack(pady=(6, 0))
+                return
             rotulo(vazio.corpo, "Nenhum projeto por aqui ainda", 13, "semi").pack()
             rotulo(vazio.corpo, "Os projetos aparecem assim que o primeiro problema for registrado neles. "
                                 "Use \"Iniciar verificação\" para começar." if self.tipo_doc == "pdf" else
