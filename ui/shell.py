@@ -16,7 +16,7 @@ from ui.componentes import (
     Avatar,
     Botao,
     Cartao,
-    CampoArredondado,
+
     Icone,
     espacar,
     fonte,
@@ -266,46 +266,79 @@ class BotaoRedondo(tk.Canvas):
             self.create_oval(t - 13, 7, t - 7, 13, fill="#D9534F", outline=TEMA["card"], width=1)
 
 
+# chave da navegação -> nome da página; sub-abas do Dashboard à parte
+TITULOS_PAGINAS = {
+    "inicio": "Início",
+    "vrf": "Verificações (VRF)",
+    "pdf": "Validação Pranchas (PDF)",
+    "ifc": "Validação Modelo (IFC)",
+    "consulta": "Consulta - Gerenciar Registros",
+    "dashboard": "Dashboard Gráficos e KPIs",
+    "usuarios": "Gerenciar Usuários",
+}
+SUBTITULOS_DASHBOARD = {
+    "visao": "Visão geral", "equipe": "Equipe",
+    "conformidade": "Conformidade", "relatorio": "Relatório detalhado",
+}
+
+
 class BarraTopo(tk.Frame):
+    """Barra superior: migalhas + nome da página atual à esquerda; modo
+    noite/tema e notificações à direita. O nome segue
+    `app.navegacao_ativa` (ver `definir_pagina`)."""
+
     def __init__(self, parent, app):
+        # moldura transparente + cartão arredondado, alinhado ao topo da
+        # barra lateral (mesmo afastamento de 10px e mesmo raio)
         super().__init__(parent, bg=TEMA["pagina"])
         self.app = app
-        linha = tk.Frame(self, bg=TEMA["pagina"])
-        linha.pack(fill=tk.X, padx=(24, 20), pady=10)
+        cartao = Cartao(self, raio=14, padding=(18, 9))
+        cartao.pack(fill=tk.X, padx=10, pady=(10, 4))
+        linha = tk.Frame(cartao.corpo, bg=TEMA["card"])
+        linha.pack(fill=tk.X)
 
-        self.busca = CampoArredondado(linha, placeholder="Buscar projetos, arquivos ou responsáveis...",
-                                      icone_esquerda=Icone.BUSCA, largura=470, altura=40,
-                                      cor=TEMA["campo"], borda=TEMA["campo"], extra_direita=48)
-        self.busca.pack(side=tk.LEFT)
-        self.busca.bind("<Configure>", self._desenhar_atalho, add="+")
-        self.busca.entry.bind("<Return>", self._buscar)
-        self.busca.entry.bind("<Escape>", lambda e: (self.busca.set(""), self.focus_set()))
+        self._area_titulo = tk.Frame(linha, bg=TEMA["card"])
+        self._area_titulo.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        direita = tk.Frame(linha, bg=TEMA["pagina"])
+        direita = tk.Frame(linha, bg=TEMA["card"])
         direita.pack(side=tk.RIGHT)
         pendentes = issues_pendentes_de(app.issues, (app.usuario_atual or {}).get("nome"))
         BotaoRedondo(direita, Icone.SOL if TEMA.esta_escuro() else Icone.OLHO if TEMA.eh_daltonico()
-                     else Icone.LUA, app.abrir_menu_tema).pack(side=tk.LEFT, padx=6)
+                     else Icone.LUA, app.abrir_menu_tema).pack(side=tk.LEFT, padx=(0, 10))
         BotaoRedondo(direita, Icone.SINO, self._notificacoes, ponto=bool(pendentes)).pack(side=tk.LEFT)
 
-        tk.Frame(self, bg=TEMA["card_borda"], height=1).pack(fill=tk.X, side=tk.BOTTOM)
+        self.definir_pagina(*getattr(app, "navegacao_ativa", ("inicio", None)))
 
-    def _desenhar_atalho(self, evento):
-        c = self.busca
-        c.delete("atalho")
-        x1 = evento.width - 10
-        retangulo_arredondado(c, x1 - 40, 9, x1, evento.height - 9, 5, TEMA["card"], TEMA["card_borda"],
-                              tag="atalho")
-        c.create_text(x1 - 20, evento.height / 2, text="Ctrl K", font=fonte(7), fill=TEMA["texto_fraco"],
-                      tags=("atalho",))
+    def definir_pagina(self, chave, sub=None):
+        """Mostra o nome da página e, embaixo, "Início › Página › Sub-aba"."""
+        for filho in self._area_titulo.winfo_children():
+            filho.destroy()
+        bg = TEMA["card"]
+        titulo = TITULOS_PAGINAS.get(chave, "")
+        caminho = []  # (texto, comando ou None)
+        if chave != "inicio":
+            caminho.append(("Início", self.app.abrir_tela_home))
+            if chave == "dashboard" and sub in SUBTITULOS_DASHBOARD:
+                caminho.append((titulo, self.app.abrir_tela_dashboard))
+                titulo = SUBTITULOS_DASHBOARD[sub]
+        caminho.append((titulo, None))
 
-    def focar_busca(self):
-        self.busca.entry.focus_set()
-        self.busca.entry.select_range(0, tk.END)
-
-    def _buscar(self, _evento=None):
-        texto = self.busca.get().strip()
-        self.app.abrir_tela_consulta(busca=texto)
+        # nome da página em cima, migalhas embaixo
+        tk.Label(self._area_titulo, text=titulo, bg=bg, fg=TEMA["titulo"],
+                 font=fonte(15, "semi")).pack(anchor="w")
+        migalhas = tk.Frame(self._area_titulo, bg=bg)
+        migalhas.pack(anchor="w", pady=(1, 0))
+        for i, (texto, comando) in enumerate(caminho):
+            if i:
+                tk.Label(migalhas, text=Icone.CHEVRON_DIREITA, bg=bg, fg=TEMA["texto_fraco"],
+                         font=(FONTE_ICONE, 6)).pack(side=tk.LEFT, padx=6)
+            ultimo = i == len(caminho) - 1
+            rotulo = tk.Label(migalhas, text=texto, bg=bg, font=fonte(8, "semi" if ultimo else "normal"),
+                              fg=TEMA["titulo"] if ultimo else TEMA["texto_fraco"],
+                              cursor="hand2" if comando else "")
+            rotulo.pack(side=tk.LEFT)
+            if comando:
+                rotulo.bind("<Button-1>", lambda e, c=comando: c())
 
     def _notificacoes(self, evento):
         app = self.app

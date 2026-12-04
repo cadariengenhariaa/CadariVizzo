@@ -58,49 +58,13 @@ class PainelUsuarios(tk.Frame):
         self._empilhado = None  # layout responsivo: lista e detalhes lado a lado ou empilhados
         self._botoes_abaixo = None
 
-        self._linha_topo = None
+        self._linha_topo = None  # cabeçalho fica dentro da página (o nome vai na barra superior)
         self._cabecalho = None
-        self._esconder_busca_projetos()
         self.pagina = tk.Frame(self, bg=TEMA["pagina"])
         self.pagina.pack(fill=tk.BOTH, expand=True, padx=32, pady=(16, 24))
         self._montar_cabecalho()
         self._montar_corpo()
         self._atualizar_lista()
-
-    # ---------- busca de projetos (barra superior) ----------
-    def _esconder_busca_projetos(self):
-        """A busca global de projetos da barra superior não serve nesta
-        tela: some enquanto ela estiver aberta e o Ctrl+K passa a focar a
-        busca de contas. Tudo volta ao normal quando a tela é fechada."""
-        barra = getattr(self.app, "barra_topo", None)
-        if barra is None or not hasattr(barra, "busca"):
-            return
-        self._barra_topo = barra
-        self._busca_pack = barra.busca.pack_info() if barra.busca.winfo_manager() else None
-        barra.busca.pack_forget()
-        self._linha_topo = barra.busca.master  # o cabeçalho da tela sobe para esse espaço
-        barra.focar_busca = self._focar_busca_contas
-        self.bind("<Destroy>", self._restaurar_busca_projetos, add="+")
-
-    def _focar_busca_contas(self):
-        self.ent_busca.entry.focus_set()
-        self.ent_busca.entry.select_range(0, tk.END)
-
-    def _restaurar_busca_projetos(self, evento):
-        if evento.widget is not self:
-            return
-        barra = self._barra_topo
-        try:
-            if self._cabecalho is not None and self._cabecalho.winfo_exists():
-                self._cabecalho.destroy()  # é filho da barra superior, não desta tela
-            if not barra.winfo_exists():
-                return
-            del barra.focar_busca  # volta ao método original da classe
-            if self._busca_pack is not None and not barra.busca.winfo_manager():
-                info = {k: v for k, v in self._busca_pack.items() if k != "in"}
-                barra.busca.pack(**info)
-        except (tk.TclError, AttributeError):
-            pass
 
     # ---------- construção ----------
     def _montar_cabecalho(self):
@@ -116,16 +80,7 @@ class PainelUsuarios(tk.Frame):
             cab.pack(fill=tk.X, pady=(0, 16))
         self._cabecalho = cab
 
-        migalhas = tk.Frame(cab, bg=bg)
-        migalhas.pack(anchor="w", pady=(0, 8))
-        inicio = tk.Label(migalhas, text="Início", bg=bg, fg=TEMA["texto_fraco"], font=fonte(10), cursor="hand2")
-        inicio.pack(side=tk.LEFT)
-        inicio.bind("<Button-1>", lambda e: self.app.abrir_tela_home())
-        tk.Label(migalhas, text=Icone.CHEVRON_DIREITA, bg=bg, fg=TEMA["texto_fraco"],
-                 font=(FONTE_ICONE, 7)).pack(side=tk.LEFT, padx=10)
-        tk.Label(migalhas, text="Gerenciar usuários", bg=bg, fg=TEMA["titulo"],
-                 font=fonte(10, "semi")).pack(side=tk.LEFT)
-
+        # migalhas ficam na barra superior, junto do nome da página
         sobretitulo(cab, "Administração").pack(anchor="w", pady=(0, 4))
         tk.Label(cab, text="Gerenciar usuários", bg=bg, fg=TEMA["titulo"],
                  font=fonte(19, "semi")).pack(anchor="w")

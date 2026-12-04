@@ -446,8 +446,8 @@ def espacar(texto):
     return " ".join(texto.upper())
 
 
-def sobretitulo(parent, texto, com_linha=True, cor=None):
-    """"— VISÃO GERAL": linha curta + texto pequeno espaçado."""
+def sobretitulo(parent, texto, com_linha=False, cor=None):
+    """"VISÃO GERAL": texto pequeno espaçado (`com_linha=True` põe um traço antes)."""
     f = tk.Frame(parent, bg=cor_fundo_de(parent))
     if com_linha:
         tk.Frame(f, bg=cor or TEMA["eyebrow"], width=22, height=1).pack(side=tk.LEFT, padx=(0, 8))
@@ -461,20 +461,8 @@ def cabecalho_pagina(parent, sobre, titulo, subtitulo=None, migalhas=None):
     título grande e subtítulo. Devolve (frame, frame_direita) — o da
     direita é para controles (ex.: seletor de período)."""
     f = tk.Frame(parent, bg=cor_fundo_de(parent))
-    if migalhas:
-        m = tk.Frame(f, bg=f["bg"])
-        m.pack(anchor="w", pady=(0, 14))
-        for i, (texto, comando) in enumerate(migalhas):
-            ultimo = i == len(migalhas) - 1
-            lbl = tk.Label(m, text=texto, bg=f["bg"], font=fonte(10, "semi" if ultimo else "normal"),
-                           fg=TEMA["titulo"] if ultimo else TEMA["texto_fraco"],
-                           cursor="" if ultimo or not comando else "hand2")
-            lbl.pack(side=tk.LEFT)
-            if comando and not ultimo:
-                lbl.bind("<Button-1>", lambda e, c=comando: c())
-            if not ultimo:
-                tk.Label(m, text=Icone.CHEVRON_DIREITA, bg=f["bg"], fg=TEMA["texto_fraco"],
-                         font=(FONTE_ICONE, 7)).pack(side=tk.LEFT, padx=10)
+    # As migalhas agora ficam na barra superior (BarraTopo), junto do nome
+    # da página; o parâmetro continua aceito por compatibilidade.
     linha = tk.Frame(f, bg=f["bg"])
     linha.pack(fill=tk.X)
     esquerda = tk.Frame(linha, bg=f["bg"])
@@ -745,12 +733,12 @@ class CampoArredondado(tk.Canvas):
     def _redesenhar(self, evento):
         w, h = evento.width, evento.height
         self.delete("fundo")
-        retangulo_arredondado(self, 0, 0, w, h, 8, self.cor, self.borda, tag="fundo")
+        retangulo_arredondado(self, 0, 0, w, h, 10 if h >= 40 else 8, self.cor, self.borda, tag="fundo")
         x = 12
         if self.icone_esquerda:
-            self.create_text(12, h / 2, text=self.icone_esquerda, font=(FONTE_ICONE, 10),
-                             fill=TEMA["texto_fraco"], anchor="w", tags=("fundo",))
-            x = 36
+            self.create_text(14, h / 2, text=self.icone_esquerda, font=(FONTE_ICONE, 11),
+                             fill=TEMA["titulo"], anchor="w", tags=("fundo",))
+            x = 40
         direita = 12 + (self.extra_direita or 0)
         self.coords(self._janela, x, h / 2)
         self.itemconfig(self._janela, width=max(10, w - x - direita), height=h - 12)
