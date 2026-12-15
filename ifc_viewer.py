@@ -544,7 +544,7 @@ class IFCViewerFrame(tk.Frame):
         instalar_atalhos(self, {
             "o": lambda: self.set_ferramenta("orbit"), "i": lambda: self.set_ferramenta("inspecionar"),
             "m": lambda: self.set_ferramenta("pin"), "f": lambda: self.set_ferramenta("fps"),
-            "r": lambda: self.set_ferramenta("medir_regua"), "Escape": lambda: self.set_ferramenta("orbit"),
+            "r": lambda: self.set_ferramenta("medir_regua"), "Escape": self._voltar_para_orbitar,
         })
 
     # ---------- UI quando dependências estão ausentes ----------
@@ -915,6 +915,13 @@ class IFCViewerFrame(tk.Frame):
             self.lbl_qtd_modelos.config(text=str(quantidade))
 
     # ---------- ferramentas ----------
+    def _voltar_para_orbitar(self):
+        """Esc: qualquer ferramenta ou campo de texto (comentário da issue)
+        volta para a navegação padrão (Orbitar), com o foco no modelo."""
+        self.set_ferramenta("orbit")
+        if hasattr(self, "vtk_canvas"):
+            self.vtk_canvas.focus_set()
+
     def set_ferramenta(self, nome):
         if self.ferramenta_atual in ("medir_regua", "medir_angulo", "medir_laser") and nome != self.ferramenta_atual:
             self._cancelar_medicao_em_andamento()

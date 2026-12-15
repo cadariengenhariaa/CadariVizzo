@@ -3,7 +3,9 @@ dicas flutuantes ("tooltip") que mostram o atalho de cada ferramenta.
 
 Os atalhos são teclas simples (sem Ctrl) e só valem enquanto a tela
 existe; são ignorados quando o foco está num campo de texto (para não
-atrapalhar quem está digitando um comentário) ou em outra janela."""
+atrapalhar quem está digitando um comentário) ou em outra janela — exceto
+o Esc, que vale também com o foco num campo (sai dele e volta para a
+ferramenta Selecionar)."""
 import tkinter as tk
 from tkinter import ttk
 
@@ -13,16 +15,23 @@ from ui.componentes import fonte
 _CAMPOS_TEXTO = (tk.Entry, tk.Text, tk.Spinbox, ttk.Entry, ttk.Combobox)
 
 
-def instalar_atalhos(tela, mapa):
+def em_campo_de_texto(widget):
+    return isinstance(widget, _CAMPOS_TEXTO)
+
+
+def instalar_atalhos(tela, mapa, mesmo_digitando=("Escape",)):
     """`mapa`: {tecla: função} — tecla como `event.keysym` (minúscula
-    para letras, ex.: "c", "plus", "Escape", "Next")."""
+    para letras, ex.: "c", "plus", "Escape", "Next"). As teclas em
+    `mesmo_digitando` disparam também com o foco num campo de texto."""
 
     def ao_teclar(evento):
         try:
             if not tela.winfo_exists():
                 return None
             widget = evento.widget
-            if isinstance(widget, str) or isinstance(widget, _CAMPOS_TEXTO):
+            if isinstance(widget, str):
+                return None
+            if em_campo_de_texto(widget) and evento.keysym not in mesmo_digitando:
                 return None
             if widget.winfo_toplevel() is not tela.winfo_toplevel():
                 return None  # diálogo aberto por cima

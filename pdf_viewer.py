@@ -37,7 +37,7 @@ from ui.componentes import (
     retangulo_arredondado,
     texto_sobre,
 )
-from ui.atalhos import Dica, instalar_atalhos
+from ui.atalhos import Dica, em_campo_de_texto, instalar_atalhos
 from ui.painel_comentarios import LARGURA_PAINEL, PainelComentarios, titulo_do_texto
 from ui.shell import imagem_marca
 from utils import agora_str, carregar_anotacoes, filtro_issues_pdf, proximo_id, salvar_anotacoes
@@ -465,7 +465,6 @@ class PDFViewerFrame(tk.Frame):
         self.canvas.bind("<Shift-Button-4>", self.rolar_horizontal)
         self.canvas.bind("<Shift-Button-5>", self.rolar_horizontal)
         self.canvas.bind("<Configure>", lambda e: self._atualizar_regiao())
-        self.canvas.bind("<Escape>", lambda e: self._cancelar_modo())
 
         self.painel = PainelComentarios(self.painel_frame, self)
         self.painel.pack(fill=tk.BOTH, expand=True)
@@ -528,16 +527,22 @@ class PDFViewerFrame(tk.Frame):
         self.canvas.focus_set()
 
     def _cancelar_modo(self):
-        if self._limpar_medicao():
-            return
-        if self.winfo_toplevel().attributes("-fullscreen"):
-            self.alternar_tela_cheia()
+        """Esc: fora de "Selecionar" — qualquer ferramenta, comentário em
+        andamento (local marcado ou digitando), certificação (colocando o
+        selo), medição — volta para "Selecionar". Já em "Selecionar", sai
+        do modo leitura e depois da tela cheia."""
+        try:
+            digitando = em_campo_de_texto(self.focus_get())
+        except (KeyError, tk.TclError):
+            digitando = False
+        if digitando or self.local_pendente or self.current_tool != "pan" or self._limpar_medicao():
+            self.set_tool("pan")  # também tira o foco do campo (vai para a prancha)
             return
         if self.modo_leitura:
             self.alternar_modo_leitura()
             return
-        if self.local_pendente or self.current_tool != "pan":
-            self.set_tool("pan")
+        if self.winfo_toplevel().attributes("-fullscreen"):
+            self.alternar_tela_cheia()
 
     # ---------- medição: a linha fica até ser apagada (✕, Esc ou outra ferramenta) ----------
     def _limpar_medicao(self):
