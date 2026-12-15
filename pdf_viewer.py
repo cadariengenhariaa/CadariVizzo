@@ -5,6 +5,7 @@ centralizada com sombra, painel de Comentários/Certificação à direita,
 certificação por selo e exportação ("Baixar") da prancha revisada."""
 import math
 import os
+import time
 import tkinter as tk
 from tkinter import colorchooser, filedialog, messagebox, simpledialog, ttk
 
@@ -31,13 +32,15 @@ from ui.componentes import (
     FONTE_ICONE,
     Avatar,
     Botao,
+    Cartao,
     Icone,
     Pilula,
+    espacar,
     fonte,
     retangulo_arredondado,
     texto_sobre,
 )
-from ui.atalhos import Dica, instalar_atalhos
+from ui.atalhos import Dica, em_campo_de_texto, instalar_atalhos
 from ui.painel_comentarios import LARGURA_PAINEL, PainelComentarios, titulo_do_texto
 from ui.shell import imagem_marca
 from utils import agora_str, carregar_anotacoes, filtro_issues_pdf, proximo_id, salvar_anotacoes
@@ -104,6 +107,27 @@ class PDFViewerFrame(tk.Frame):
         ("edicao", "Apagar", Icone.BORRACHA, "E"),
     )
 
+    # atalhos que não são de ferramenta, para o quadro "?" — mantenha em dia
+    # com o mapa de `instalar_atalhos` e os binds do canvas
+    ATALHOS_TECLADO = (
+        ("Navegação", (
+            (("Esc",), "Voltar para Selecionar; já nela, sai do modo leitura e da tela cheia"),
+            (("PgDn",), "Próxima página"),
+            (("PgUp",), "Página anterior"),
+            (("L",), "Modo leitura"),
+            (("F11",), "Tela cheia"),
+        )),
+        ("Zoom", (
+            (("+",), "Aumentar o zoom"),
+            (("−",), "Diminuir o zoom"),
+            (("0",), "Ajustar à tela"),
+        )),
+        ("Comentário", (
+            (("Ctrl", "Enter"), "Enviar o comentário (na descrição)"),
+            (("Esc",), "Sair do campo e voltar para Selecionar"),
+        )),
+    )
+
     def __init__(self, parent, app):
         super().__init__(parent, bg=TEMA["pagina"])
         self.app = app
@@ -156,6 +180,8 @@ class PDFViewerFrame(tk.Frame):
         self._insistencia_borda = 0
         self._issue_copiando = None
         self._fotos = {}
+        self._cartao_atalhos = None
+        self._atalhos_fechado_em = 0.0
 
         self._montar_cabecalho()
         self._montar_barra_ferramentas()
@@ -465,7 +491,12 @@ class PDFViewerFrame(tk.Frame):
         self.canvas.bind("<Shift-Button-4>", self.rolar_horizontal)
         self.canvas.bind("<Shift-Button-5>", self.rolar_horizontal)
         self.canvas.bind("<Configure>", lambda e: self._atualizar_regiao())
-        self.canvas.bind("<Escape>", lambda e: self._cancelar_modo())
+
+        # "?" no canto inferior esquerdo da prancha: quadro com os atalhos
+        self.btn_atalhos = Botao(canvas_frame, "", variante="secundario", icone=Icone.AJUDA, largura=34, altura=34,
+                                 raio=17, comando=self._alternar_atalhos)
+        self.btn_atalhos.place(in_=self.canvas, x=14, rely=1.0, y=-14, anchor="sw")
+        Dica(self.btn_atalhos, "Atalhos desta página")
 
         self.painel = PainelComentarios(self.painel_frame, self)
         self.painel.pack(fill=tk.BOTH, expand=True)
@@ -528,16 +559,103 @@ class PDFViewerFrame(tk.Frame):
         self.canvas.focus_set()
 
     def _cancelar_modo(self):
-        if self._limpar_medicao():
+        """Esc: fora de "Selecionar" — qualquer ferramenta, comentário em
+        andamento (local marcado ou digitando), certificação (colocando o
+        selo), medição — volta para "Selecionar". Já em "Selecionar", sai
+        do modo leitura e depois da tela cheia. Com o quadro de atalhos
+        aberto, só fecha o quadro."""
+        if self._cartao_atalhos is not None:
+            self._fechar_atalhos()
             return
-        if self.winfo_toplevel().attributes("-fullscreen"):
-            self.alternar_tela_cheia()
+        try:
+            digitando = em_campo_de_texto(self.focus_get())
+        except (KeyError, tk.TclError):
+            digitando = False
+        if digitando or self.local_pendente or self.current_tool != "pan" or self._limpar_medicao():
+            self.set_tool("pan")  # também tira o foco do campo (vai para a prancha)
             return
         if self.modo_leitura:
             self.alternar_modo_leitura()
             return
-        if self.local_pendente or self.current_tool != "pan":
-            self.set_tool("pan")
+        if self.winfo_toplevel().attributes("-fullscreen"):
+            self.alternar_tela_cheia()
+
+    # ---------- quadro de atalhos ("?") ----------
+    def _alternar_atalhos(self):
+        if self._cartao_atalhos is not None:
+            self._fechar_atalhos()
+        elif time.monotonic() - self._atalhos_fechado_em > 0.3:  # não reabre no clique que acabou de fechar
+            self._abrir_atalhos()
+
+    def _secoes_atalhos(self):
+        ferramentas = [((tecla,), texto) for _c, texto, _i, tecla in self.FERRAMENTAS]
+        roda = "Rolar a prancha" + (" (dois giros na borda trocam de página)" if self.rolagem_continua else "")
+        mouse = [
+            (("Roda",), roda),
+            (("Shift", "Roda"), "Rolar na horizontal"),
+            (("Ctrl", "Roda"), "Zoom no mouse"),
+            (("Arrastar",), "Com Selecionar: mover a prancha ou o selo"),
+        ]
+        teclado = dict(self.ATALHOS_TECLADO)
+        return ([("Ferramentas", ferramentas), ("Comentário", teclado["Comentário"])],
+                [("Navegação", teclado["Navegação"]), ("Zoom", teclado["Zoom"]), ("Mouse", mouse)])
+
+    def _abrir_atalhos(self):
+        cartao = Cartao(self, padding=(20, 16))
+        self._cartao_atalhos = cartao  # registrado já: se algo falhar abaixo, o quadro ainda fecha
+        c = cartao.corpo
+        bg = c["bg"]
+        tk.Label(c, text="Atalhos desta página", bg=bg, fg=TEMA["titulo"], font=fonte(11, "semi")
+                 ).pack(anchor="w")
+        tk.Label(c, text="Clique em qualquer lugar para fechar", bg=bg, fg=TEMA["texto_fraco"], font=fonte(8)
+                 ).pack(anchor="w", pady=(0, 12))
+        colunas = tk.Frame(c, bg=bg)
+        colunas.pack(fill=tk.X)
+        for n, secoes in enumerate(self._secoes_atalhos()):
+            coluna = tk.Frame(colunas, bg=bg)
+            coluna.pack(side=tk.LEFT, anchor="n", padx=(0, 28) if n == 0 else 0)
+            for titulo, itens in secoes:
+                tk.Label(coluna, text=espacar(titulo), bg=bg, fg=TEMA["eyebrow"], font=fonte(7, "semi")
+                         ).pack(anchor="w", pady=(0, 6))
+                grade = tk.Frame(coluna, bg=bg)
+                grade.pack(anchor="w", fill=tk.X, pady=(0, 12))
+                for linha, (teclas, descricao) in enumerate(itens):
+                    chaves = tk.Frame(grade, bg=bg)
+                    chaves.grid(row=linha, column=0, sticky="w", padx=(0, 10), pady=2)
+                    for i, tecla in enumerate(teclas):
+                        if i:
+                            tk.Label(chaves, text="+", bg=bg, fg=TEMA["texto_fraco"], font=fonte(8)
+                                     ).pack(side=tk.LEFT, padx=2)
+                        tk.Label(chaves, text=tecla, bg=TEMA["campo"], fg=TEMA["titulo"], font=fonte(8, "semi"),
+                                 padx=6, pady=1, highlightthickness=1, highlightbackground=TEMA["card_borda"]
+                                 ).pack(side=tk.LEFT)
+                    tk.Label(grade, text=descricao, bg=bg, fg=TEMA["texto"], font=fonte(9), anchor="w",
+                             justify="left", wraplength=230).grid(row=linha, column=1, sticky="w", pady=2)
+        cartao.place(relx=0.5, rely=0.5, anchor="center")  # centro da página
+        tk.Misc.lift(cartao)  # Cartao é um Canvas: o lift() dele mexe nos itens desenhados, não no widget
+        # qualquer clique fecha: o grab leva o clique para o quadro (sem
+        # acionar a ferramenta na prancha) e o bind_all o recebe
+        try:
+            cartao.grab_set()
+        except tk.TclError:
+            pass
+        cartao.focus_set()
+        self.bind_all("<ButtonPress>", lambda e: self._fechar_atalhos(), add="+")
+
+    def _fechar_atalhos(self):
+        cartao, self._cartao_atalhos = self._cartao_atalhos, None
+        self._atalhos_fechado_em = time.monotonic()
+        try:
+            self.unbind_all("<ButtonPress>")
+        except tk.TclError:
+            pass
+        if cartao is not None and cartao.winfo_exists():
+            try:
+                cartao.grab_release()
+            except tk.TclError:
+                pass
+            cartao.destroy()
+            self.canvas.focus_set()
 
     # ---------- medição: a linha fica até ser apagada (✕, Esc ou outra ferramenta) ----------
     def _limpar_medicao(self):
