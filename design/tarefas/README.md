@@ -5,7 +5,7 @@ Análise de cada atividade antes de abrir a branch: onde mexe no código, o que 
 | Atividade | Tarefa | Responsável | Situação |
 |---|---|---|---|
 | [16] | Ajustar versionamento do programa | Henrique | Base feita na reestruturação ([15]) |
-| [15] | Base de dados comum dos programas internos | Henrique | Análise |
+| [15] | Base de dados comum dos programas internos | Henrique | Resolvida na 2.0.0 (decisão 0003) |
 | [14] | Checklist dentro do Vizzo | Henrique | Análise; falta a base dos checklists em HTML |
 | [13] | Tela cheia nos projetos | Henrique | Análise; o PDF já tem F11 e modo leitura |
 | [12] | Verificar todos os documentos da pasta do projeto | Henrique | Análise |

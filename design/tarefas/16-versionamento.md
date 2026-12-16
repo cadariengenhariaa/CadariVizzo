@@ -1,4 +1,4 @@
-# [16]. Vizzo x Ajustar versionamento do programa
+# [16] Vizzo x Ajustar versionamento do programa
 
 ## Pedido
 Mostrar ao usuário qual versão ele está usando.

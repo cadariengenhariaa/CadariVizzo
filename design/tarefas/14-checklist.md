@@ -1,4 +1,4 @@
-# [14]. Vizzo x Checklist dentro do Vizzo
+# [14] Vizzo x Checklist dentro do Vizzo
 
 ## Pedido
 Checklist dentro do Vizzo para orientar e registrar os itens conferidos durante a verificação. A janela parte da base de checklists já desenvolvida em HTML, e os dados devem servir para análise.

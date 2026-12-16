@@ -66,7 +66,8 @@ Termos que aparecem daqui para baixo, para quem não programa no dia a dia.
 | Termo | O que significa aqui |
 |---|---|
 | Issue | Um problema apontado numa prancha ou num modelo, com status, responsável e histórico. |
-| Pasta de dados | A pasta da rede com o banco do Vizzo (arquivos `.json`) e o `config.json`. |
+| Pasta de dados | A pasta da rede com o banco do Vizzo: `Z:\Desenvolvimento\Dados\Vizzo` (ver [docs/base_de_dados.md](docs/base_de_dados.md)). |
+| Ambiente | Produção (dados reais, usado pelo executável) ou Testes (cópia, usado por quem roda o código). |
 | Repositório | A pasta do projeto no GitHub, com todo o histórico de alterações. |
 | Commit | Um registro de alteração no repositório, com uma mensagem dizendo o que mudou. |
 | Branch | Uma cópia de trabalho do código, separada da versão oficial, onde uma tarefa é feita. |
@@ -100,7 +101,7 @@ Esta seção é para quem vai alterar o código.
 | Windows 10 ou 11 | |
 | Python 3.14, instalado com a opção "Add python.exe to PATH" | no terminal: `py -3.14 --version` |
 | Git ou GitHub Desktop | no terminal: `git --version` |
-| Acesso ao drive Z: | abrir `Z:\Desenvolvimento\Projetos\Vizzo\banco` no Explorer |
+| Acesso ao drive Z: | abrir `Z:\Desenvolvimento\Dados` no Explorer |
 | Inno Setup 6 (só para gerar o instalador) | existe `C:\Program Files (x86)\Inno Setup 6\ISCC.exe` |
 
 **Passo a passo**
@@ -126,13 +127,15 @@ Esta seção é para quem vai alterar o código.
    scripts\executar.bat
    ```
 
-Para testar sem mexer nos dados reais, aponte o programa para uma cópia da pasta de dados antes do passo 3:
+   Pelo código, o Vizzo abre no ambiente de **Testes** (`Z:\Desenvolvimento\Dados\Vizzo_Testes`, título com `[TESTES]`), nunca nos dados reais. Se a pasta de Testes ainda não existir, crie com `scripts\atualizar_testes.bat`.
+
+Para usar uma cópia local em vez da rede, antes do passo 3:
 
 ```bat
 set CADARI_VIZZO_PASTA_DADOS=C:\temp\vizzo_teste
 ```
 
-Com a pasta vazia, o Vizzo cria a conta de administrador inicial e mostra a senha temporária uma única vez.
+Com a pasta vazia (com `entrada\` e `saida\` dentro), o Vizzo cria a conta de administrador inicial e mostra a senha temporária uma única vez.
 
 ## Comandos
 
@@ -146,6 +149,8 @@ Todos rodam no terminal, a partir da pasta do repositório. Quem tem o `make` in
 | `scripts\gerar_executavel.bat` | `make executavel` | Gera o executável, o `.zip` da versão e o instalador em `dist\` |
 | `scripts\gerar_executavel.bat diagnostico` | | Gera a versão de diagnóstico (com console e banco temporário; não distribuir) |
 | `scripts\limpar.bat` | `make limpar` | Apaga as pastas geradas (`build\`, `dist\`, `docs\gerado\`) |
+| `scripts\atualizar_testes.bat` | | Copia o banco de Produção para Testes (pede confirmação) |
+| `scripts\migrar_dados.bat` | | Migra o banco antigo para a base comum, uma vez, na distribuição da 2.0.0 (pede confirmação) |
 
 ## Gerar o executável
 
@@ -168,7 +173,6 @@ CadariVizzo/
 │       ├── __main__.py           # ponto de entrada
 │       ├── diagnostico.py        # ponto de entrada da versão de diagnóstico
 │       ├── config.py             # pastas, config.json, log e constantes
-│       ├── banco_json.py         # leitura e gravação segura do banco na rede
 │       ├── utils.py              # issues: carregar, salvar, mesclar, filtrar
 │       ├── certificacao.py       # selos de aprovação das pranchas
 │       ├── projeto_vrf.py        # pastas de obra e VRF na rede
@@ -176,6 +180,7 @@ CadariVizzo/
 │       ├── pdf_exportacao.py     # cópia da prancha com as anotações
 │       ├── preferencias.py       # preferências locais (tema, último usuário)
 │       ├── instancia_unica.py    # uma janela do app por usuário
+│       ├── dados/                # contrato de dados, banco JSON, cadastro de obras, migração
 │       ├── auth/                 # contas, senhas, papéis e sessão salva
 │       ├── clash/                # motor de detecção de interferências e relatórios
 │       ├── dashboard/            # agregações para o Dashboard e o Painel
@@ -206,8 +211,8 @@ CadariVizzo/
 | O quê | Onde | Vai para o GitHub? |
 |---|---|---|
 | Código, imagens, testes e documentação | este repositório | Sim |
-| Banco (issues, usuários, clashes, anotações) e backups | `Z:\Desenvolvimento\Projetos\Vizzo\banco` | **Não, nunca** |
-| `config.json` real | `Z:\Desenvolvimento\Projetos\Vizzo\banco\config.json` | **Não, nunca** (o repositório leva o `config.example.json`) |
+| Banco (issues, usuários, clashes, anotações) e backups | `Z:\Desenvolvimento\Dados\Vizzo\saida` (Testes: `Vizzo_Testes`) | **Não, nunca** |
+| `config.json` real | `Z:\Desenvolvimento\Dados\Vizzo\entrada\config.json` | **Não, nunca** (o repositório leva o `config.example.json`) |
 | Instalador, manual, configuração do exportador IFC e identidade visual | `Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo` | Não |
 | Preferências e sessão salva de cada pessoa | `%APPDATA%\CadariVizzo` | Não |
 | Logs | pasta `logs` ao lado do executável | Não |
@@ -240,8 +245,9 @@ O título do commit usa verbo no infinitivo e completa a frase "Este commit vai.
 | Documento | Conteúdo |
 |---|---|
 | [docs/arquitetura.md](docs/arquitetura.md) | Módulos, fluxo principal e regras do banco |
-| [docs/configuracao.md](docs/configuracao.md) | Pasta de dados, `config.json` e variáveis de ambiente |
-| [docs/desenvolvimento.md](docs/desenvolvimento.md) | Ambiente, testes, geração do executável e distribuição |
+| [docs/base_de_dados.md](docs/base_de_dados.md) | Base de dados comum: pastas, ambientes, contrato de dados e migração |
+| [docs/configuracao.md](docs/configuracao.md) | Ambientes, `config.json` e variáveis de ambiente |
+| [docs/desenvolvimento.md](docs/desenvolvimento.md) | Ambiente, testes, commits e versões, geração do executável e distribuição |
 | [docs/clash_detection.md](docs/clash_detection.md) | Como funciona e como configurar o Clash Detection |
 | [design/](design/) | Decisões de design |
 | [CHANGELOG.md](CHANGELOG.md) | O que mudou em cada versão |

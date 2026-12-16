@@ -2,12 +2,24 @@
 
 ## Pasta de dados
 
-O Vizzo lê e grava o banco na pasta de dados. A ordem de escolha é:
+O Vizzo lê e grava na pasta de dados da base comum (detalhes em [base_de_dados.md](base_de_dados.md)):
 
-1. variável de ambiente `CADARI_VIZZO_PASTA_DADOS`, se existir;
-2. senão, `Z:\Desenvolvimento\Projetos\Vizzo\banco`.
+| Ambiente | Pasta | Padrão para |
+|---|---|---|
+| Produção | `Z:\Desenvolvimento\Dados\Vizzo` | o executável |
+| Testes | `Z:\Desenvolvimento\Dados\Vizzo_Testes` | o código-fonte |
 
-Para abrir com uma cópia dos dados (teste), no terminal:
+Dentro dela, `entrada\config.json` (opcional) e `saida\` com o banco.
+
+Variáveis de ambiente, definidas no terminal antes de abrir:
+
+| Variável | Para que serve |
+|---|---|
+| `CADARI_VIZZO_AMBIENTE` | `producao` ou `testes`: troca o ambiente |
+| `CADARI_VIZZO_PASTA_DADOS` | Usa outra pasta de dados (com `entrada\` e `saida\`), por exemplo uma cópia local |
+| `CADARI_VIZZO_PREFS` | Troca o arquivo de preferências locais (usada pelos testes) |
+
+Exemplo, abrindo com uma cópia local:
 
 ```bat
 set CADARI_VIZZO_PASTA_DADOS=C:\temp\vizzo_teste
@@ -16,7 +28,7 @@ scripts\executar.bat
 
 ## config.json
 
-Arquivo opcional na pasta de dados. Cada chave troca um endereço sem precisar gerar nova versão do programa. Chave ausente ou vazia usa o padrão de `src/cadari_vizzo/config.py`. Modelo: `config.example.json` na raiz do repositório.
+Arquivo opcional em `entrada\config.json`. Cada chave troca um endereço sem precisar gerar nova versão do programa. Chave ausente ou vazia usa o padrão de `src/cadari_vizzo/config.py`. Modelo: `config.example.json` na raiz do repositório.
 
 | Chave | Para que serve | Padrão |
 |---|---|---|
@@ -28,12 +40,6 @@ Arquivo opcional na pasta de dados. Cada chave troca um endereço sem precisar g
 | `usuario_admin_inicial` | Login dessa conta | `Bruno` |
 
 O `config.json` real nunca vai para o GitHub (está no `.gitignore`).
-
-## Outras variáveis
-
-| Variável | Para que serve |
-|---|---|
-| `CADARI_VIZZO_PREFS` | Troca o arquivo de preferências locais (usada pelos testes) |
 
 ## Arquivos locais de cada pessoa
 

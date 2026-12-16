@@ -1,4 +1,4 @@
-# [11]. Vizzo x Corrigir retorno da VRF
+# [11] Vizzo x Corrigir retorno da VRF
 
 ## Problema
 Na tela Verificações (VRF), depois de abrir um documento, "voltar" leva para Meus projetos / prancha, e não para a VRF.

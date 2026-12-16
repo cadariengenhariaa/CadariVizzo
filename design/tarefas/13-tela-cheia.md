@@ -1,4 +1,4 @@
-# [13]. Vizzo x Tela cheia nos projetos
+# [13] Vizzo x Tela cheia nos projetos
 
 ## Pedido
 Modo de tela cheia que minimize os menus e aumente a área do documento.

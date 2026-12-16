@@ -1,4 +1,4 @@
-# [12]. Vizzo x Verificar todos os documentos da pasta do projeto
+# [12] Vizzo x Verificar todos os documentos da pasta do projeto
 
 ## Pedido
 Verificar todos os documentos da pasta do projeto, e não um de cada vez.

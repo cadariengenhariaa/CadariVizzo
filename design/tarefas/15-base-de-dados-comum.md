@@ -1,25 +1,12 @@
-# [15]. Base de dados x programas internos
+# [15] Base de dados x programas internos
 
 ## Pedido
 Verificar a arquitetura de uma base de dados comum para os programas internos: entradas, saídas e unificação.
 
-## Situação atual (levantamento inicial)
-| Programa | Onde guarda | Formato |
-|---|---|---|
-| Cadari Vizzo | `Z:\Desenvolvimento\Projetos\Vizzo\banco` | JSON por assunto (issues, usuários, clashes, anotações) com backup e gravação atômica (`banco_json.py`) |
-| Syncro | pasta local e rede (config, log de uso) | `config.json`, log `.jsonl` por usuário/mês |
-| Fontes comuns | `Z:\Publico\RELAÇÃO DE PROJETOS.xlsm` | Planilha lida por Vizzo e Syncro |
+## Resolução
+Resolvida na versão 2.0.0. Decisão: [0003. Base de dados comum dos programas internos](../decisoes/0003-base-de-dados-comum.md). Documentação: [docs/base_de_dados.md](../../docs/base_de_dados.md).
 
-Pontos em comum: cadastro de obras (CA-), usuários/contas e disciplinas aparecem em mais de um programa, cada um com sua cópia.
-
-## Perguntas para a análise
-1. O que precisa ser compartilhado: obras, pessoas e contas, disciplinas, logs de uso, issues?
-2. Volume e concorrência: quantas pessoas gravam ao mesmo tempo? JSON na rede já precisa de mesclagem (`utils.mesclar_issues`).
-3. Opções:
-   - **A. Arquivos na rede, contrato comum:** um esquema JSON documentado por entidade, numa pasta `Z:\...\dados_comuns`. Barato, sem servidor, mas concorrência e consulta continuam limitadas.
-   - **B. SQLite na rede:** consultas melhores, mas não é seguro com várias pessoas gravando por compartilhamento SMB.
-   - **C. Banco com servidor (PostgreSQL) + API pequena:** concorrência e permissões de verdade, uma fonte para todos os programas (Python e C#). Exige um servidor e quem cuide dele.
-4. Login único: o Vizzo e o Syncro têm contas próprias; uma base comum de usuários resolveria os dois.
-
-## Próximo passo
-Fechar a lista de entidades comuns com o TI e escrever a decisão em `design/decisoes/`, com um módulo de acesso (`dados_comuns`) que os programas usem no lugar de ler arquivos direto.
+- Base comum em `Z:\Desenvolvimento\Dados\<Programa>`, com `entrada\` e `saida\` e ambiente `_Testes`, como o CadariChamados já faz.
+- Vizzo migra para `Z:\Desenvolvimento\Dados\Vizzo` (`scripts\migrar_dados.bat`) e ganha o ambiente `Vizzo_Testes`.
+- Camada de dados do Vizzo em `src/cadari_vizzo/dados/`: contrato de arquivos e limites (comentário com até 500 caracteres), cadastro de obras, banco JSON e migração.
+- Próximo passo, fora desta atividade: pasta `Comum` com pessoas, contas e disciplinas quando o TI unificar o login entre Vizzo e Syncro.

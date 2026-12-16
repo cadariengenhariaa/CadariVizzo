@@ -1,4 +1,4 @@
-# [9]. Vizzo x Clique com o scroll do mouse ativa Selecionar
+# [9] Vizzo x Clique com o scroll do mouse ativa Selecionar
 
 ## Pedido
 Clicar com o botão do meio ativa a ferramenta Selecionar.
