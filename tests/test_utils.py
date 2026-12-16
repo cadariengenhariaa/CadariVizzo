@@ -92,3 +92,18 @@ if __name__ == "__main__":
         if nome.startswith("test_") and callable(funcao):
             funcao()
     print("TODOS OS TESTES DE UTILS PASSARAM")
+
+
+def test_registrar_comentario_acrescenta_no_historico_no_formato_do_contrato():
+    import pytest
+
+    from cadari_vizzo.dados.contrato import ComentarioInvalido
+    from cadari_vizzo.utils import registrar_comentario
+
+    issue = {"id": 1}
+    registrar_comentario(issue, "  Conferido  ", "Ana")
+    assert issue["historico"][0]["texto"] == "Conferido"
+    assert issue["historico"][0]["autor"] == "Ana"
+    with pytest.raises(ComentarioInvalido):
+        registrar_comentario(issue, "x" * 501, "Ana")
+    assert len(issue["historico"]) == 1

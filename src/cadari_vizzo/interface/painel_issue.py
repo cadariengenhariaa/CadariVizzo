@@ -32,7 +32,9 @@ from cadari_vizzo.interface.componentes import (
     separador,
 )
 from cadari_vizzo.interface.corretor import ativar_corretor
-from cadari_vizzo.utils import agora_str, atualizar_data_modificacao, proximo_id
+from cadari_vizzo.dados.contrato import LIMITE_COMENTARIO, ComentarioInvalido
+from cadari_vizzo.interface.limite_texto import limitar_texto
+from cadari_vizzo.utils import agora_str, atualizar_data_modificacao, proximo_id, registrar_comentario
 
 LIMITE_TITULO = 26
 
@@ -324,6 +326,9 @@ class PainelIssue(tk.Frame):
                                            insertbackground=TEMA["titulo"], font=fonte(9), padx=10, pady=8)
         self.txt_novo_comentario.pack(fill=tk.X)
         ativar_corretor(self.txt_novo_comentario)
+        contador = tk.Label(novo.corpo, bg=bg, font=fonte(8))
+        contador.pack(anchor="w", padx=10)
+        limitar_texto(self.txt_novo_comentario, LIMITE_COMENTARIO, contador)
         Botao(novo.corpo, "Comentar", variante="secundario", altura=28, tamanho_fonte=9,
               comando=self.adicionar_comentario).pack(anchor="e", padx=8, pady=(0, 8))
 
@@ -343,9 +348,8 @@ class PainelIssue(tk.Frame):
             return
         novo_status = self.cb_status.get()
         if novo_status and novo_status != issue.get("status"):
-            issue.setdefault("historico", []).append({
-                "data": agora_str()[:16], "autor": self.app.sessao.get("nome", ""),
-                "texto": f"Status alterado de {issue.get('status')} para {novo_status}."})
+            registrar_comentario(issue, f"Status alterado de {issue.get('status')} para {novo_status}.",
+                                 self.app.sessao.get("nome", ""))
         issue["titulo"] = self.ent_titulo.get().strip() or f"Problema {issue['id']}"
         issue["status"] = novo_status or issue.get("status")
         issue["tipo"] = self.cb_tipo.get()
@@ -387,11 +391,11 @@ class PainelIssue(tk.Frame):
         issue = self._find(self.current_editing_id)
         if not issue:
             return
-        issue.setdefault("historico", []).append({
-            "data": agora_str()[:16],
-            "texto": novo_texto,
-            "autor": self.app.sessao.get("nome", ""),
-        })
+        try:
+            registrar_comentario(issue, novo_texto, self.app.sessao.get("nome", ""))
+        except ComentarioInvalido as e:
+            messagebox.showwarning("Comentário", str(e), parent=self.winfo_toplevel())
+            return
         atualizar_data_modificacao(issue)
         self.app.salvar_banco_dados()
         self.on_issue_alterada()

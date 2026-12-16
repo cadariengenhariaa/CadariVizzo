@@ -4,7 +4,7 @@ import logging
 import os
 from datetime import datetime
 
-from cadari_vizzo.dados import banco_json
+from cadari_vizzo.dados import banco_json, contrato
 from cadari_vizzo.config import DB_DIR, DB_FILE
 
 ANOTACOES_FILE = os.path.join(DB_DIR, "db_anotacoes_pdf.json")
@@ -34,6 +34,16 @@ def _avisar(tipo, titulo, mensagem):
 def agora_str():
     """Retorna data/hora atual formatada como string padrão do sistema."""
     return datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+
+
+def registrar_comentario(issue, texto, autor):
+    """Acrescenta um comentário ao histórico da issue, no formato do contrato
+    de dados (até `contrato.LIMITE_COMENTARIO` caracteres). Levanta
+    `contrato.ComentarioInvalido` se estiver vazio ou passar do limite.
+    Devolve o comentário gravado; quem chama ainda precisa salvar."""
+    comentario = contrato.novo_comentario(texto, autor, agora_str()[:16])
+    issue.setdefault("historico", []).append(comentario)
+    return comentario
 
 
 def atualizar_data_modificacao(issue):

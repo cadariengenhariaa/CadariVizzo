@@ -54,7 +54,9 @@ from cadari_vizzo.interface.componentes import (
     rotulo,
     separador,
 )
-from cadari_vizzo.utils import agora_str, atualizar_data_modificacao
+from cadari_vizzo.dados.contrato import LIMITE_COMENTARIO, ComentarioInvalido
+from cadari_vizzo.interface.limite_texto import limitar_texto
+from cadari_vizzo.utils import atualizar_data_modificacao, registrar_comentario
 
 LARGURA_PAINEL = 400
 LIMITE_DESCRICAO = 500  # caracteres da descrição de um problema novo
@@ -659,6 +661,9 @@ class PainelComentarios(tk.Frame):
         cb = ComboArredondado(rodape, [MANTER_STATUS] + LISTA_STATUS, largura=130, altura=30)
         cb.set(MANTER_STATUS)
         cb.pack(side=tk.LEFT)
+        contador = tk.Label(rodape, bg=bg, font=fonte(8))
+        contador.pack(side=tk.LEFT, padx=(8, 0))
+        limitar_texto(txt, LIMITE_COMENTARIO, contador)
 
         def fechar():
             corpo._resposta_aberta = False
@@ -669,7 +674,10 @@ class PainelComentarios(tk.Frame):
             novo_status = cb.get()
             if not texto and novo_status == MANTER_STATUS:
                 return
-            self.responder(issue, texto, None if novo_status == MANTER_STATUS else novo_status)
+            try:
+                self.responder(issue, texto, None if novo_status == MANTER_STATUS else novo_status)
+            except ComentarioInvalido as e:
+                messagebox.showwarning("Comentário", str(e), parent=self.winfo_toplevel())
 
         Botao(rodape, "Enviar", variante="primario", altura=30, tamanho_fonte=9, comando=enviar).pack(side=tk.RIGHT)
         Botao(rodape, "Cancelar", variante="fantasma", altura=30, tamanho_fonte=9, comando=fechar
@@ -696,9 +704,7 @@ class PainelComentarios(tk.Frame):
 
     # ---------- ações sobre um problema ----------
     def _registrar(self, issue, texto):
-        issue.setdefault("historico", []).append({
-            "data": agora_str()[:16], "texto": texto, "autor": self.app.sessao.get("nome", ""),
-        })
+        registrar_comentario(issue, texto, self.app.sessao.get("nome", ""))
 
     def _salvar(self, issue):
         atualizar_data_modificacao(issue)
