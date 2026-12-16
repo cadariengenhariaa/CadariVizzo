@@ -1,5 +1,5 @@
 {
-  "_leia": "Copie para a pasta de dados (padrão Z:\\Desenvolvimento\\Projetos\\Vizzo\\banco) com o nome config.json. Chave vazia ou ausente usa o padrão de src/cadari_vizzo/config.py.",
+  "_leia": "Copie para entrada\\config.json da pasta de dados (Produção: Z:\\Desenvolvimento\\Dados\\Vizzo; Testes: Z:\\Desenvolvimento\\Dados\\Vizzo_Testes). Chave vazia ou ausente usa o padrão de src/cadari_vizzo/config.py.",
   "arquivo_obras": "",
   "pasta_projetos": "",
   "pasta_selos": "",

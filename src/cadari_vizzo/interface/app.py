@@ -17,7 +17,7 @@ from cadari_vizzo.auth import sessao
 from cadari_vizzo.interface.dialogos_conta import DialogLogin, DialogTrocarSenha
 from cadari_vizzo.interface.painel_usuarios import PainelUsuarios
 from cadari_vizzo.auth.usuarios import carregar_usuarios, salvar_usuarios
-from cadari_vizzo.config import ICONE_VIZZO_ICO, ICONE_VIZZO_PNG, OBRAS_FILE, PROJETOS_DIR, VERSAO
+from cadari_vizzo.config import AMBIENTE, ICONE_VIZZO_ICO, ICONE_VIZZO_PNG, OBRAS_FILE, PROJETOS_DIR, VERSAO
 from cadari_vizzo.dados.obras import ErroCadastroObras, ler_cadastro_obras
 from cadari_vizzo.interface.tema import MODOS_TEMA, TEMA
 from cadari_vizzo.interface.tela_consulta import ConsultaFrame
@@ -60,7 +60,8 @@ class AppCDE(tk.Tk):
     def __init__(self):
         super().__init__()
         self.withdraw()  # some até o login terminar — evita o flash de uma janela sem login
-        self.title(f"Cadari Vizzo {VERSAO} — Visualizador de Projetos")
+        self.title(f"Cadari Vizzo {VERSAO} — Visualizador de Projetos"
+                   + (" [TESTES]" if AMBIENTE == "testes" else ""))
         TEMA.definir(preferencias.carregar().get("tema", "claro"))
         self._aplicar_icone()
         self._aplicar_tema()  # já deixa o estilo ttk pronto para os Entry/Combobox do login

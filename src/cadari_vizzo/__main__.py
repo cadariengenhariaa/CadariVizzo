@@ -7,7 +7,7 @@ import logging
 import sys
 
 from cadari_vizzo import __version__
-from cadari_vizzo.config import DB_DIR, configurar_log
+from cadari_vizzo.config import NOME_AMBIENTE, PASTA_DADOS, configurar_log
 from cadari_vizzo.instancia_unica import garantir_instancia_unica
 
 
@@ -15,7 +15,8 @@ def main(instancia_unica: bool = True) -> int:
     """Configura o log, garante uma janela só (se `instancia_unica`) e abre o
     app. Devolve o código de saída."""
     arquivo_log = configurar_log()
-    logging.info("Cadari Vizzo %s iniciado. Dados: %s. Log: %s", __version__, DB_DIR, arquivo_log)
+    logging.info("Cadari Vizzo %s iniciado. Ambiente: %s. Dados: %s. Log: %s",
+                 __version__, NOME_AMBIENTE, PASTA_DADOS, arquivo_log)
     if instancia_unica and not garantir_instancia_unica():
         return 0
 

@@ -12,7 +12,8 @@ import tempfile
 
 # Precisa vir antes de importar cadari_vizzo.config, que lê a variável.
 os.environ["CADARI_VIZZO_PASTA_DADOS"] = os.path.join(tempfile.gettempdir(), "cadari_debug_fixo")
-os.makedirs(os.environ["CADARI_VIZZO_PASTA_DADOS"], exist_ok=True)
+os.makedirs(os.path.join(os.environ["CADARI_VIZZO_PASTA_DADOS"], "entrada"), exist_ok=True)
+os.makedirs(os.path.join(os.environ["CADARI_VIZZO_PASTA_DADOS"], "saida"), exist_ok=True)
 
 from cadari_vizzo.__main__ import main  # noqa: E402
 

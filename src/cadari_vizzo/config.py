@@ -1,10 +1,16 @@
 """Configuração do Cadari Vizzo: pastas, config.json, recursos, log e
 constantes de domínio (status, tipos, disciplinas, setores e selos).
 
-Endereços da rede ficam no `config.json` da pasta de dados (a mesma pasta
-do banco). Sem `config.json`, valem os padrões de `_PADROES`, que são os
-endereços em uso hoje. A pasta de dados vem da variável de ambiente
-`CADARI_VIZZO_PASTA_DADOS`, para rodar e testar com uma cópia do banco.
+A pasta de dados segue a base comum dos programas internos
+(`Z:\\Desenvolvimento\\Dados\\<Programa>`, ver docs/base_de_dados.md):
+`entrada\\` guarda o que alimenta o programa (config.json) e `saida\\` o
+que ele produz (o banco JSON e os backups). Há dois ambientes, Produção e
+Testes; o executável usa Produção e o código-fonte usa Testes, para nunca
+gravar na produção por engano. `CADARI_VIZZO_AMBIENTE` troca o ambiente e
+`CADARI_VIZZO_PASTA_DADOS` aponta para outra pasta (cópia local, testes).
+
+Endereços da rede ficam no `entrada\\config.json`. Sem ele, valem os
+padrões de `_PADROES`, que são os endereços em uso hoje.
 
 O tema visual (paletas e cores) fica em `cadari_vizzo.interface.tema`.
 """
@@ -41,15 +47,38 @@ def dado(*partes: str) -> str:
     return os.path.join(PASTA_BASE, "data", *partes)
 
 
-# --- PASTA DE DADOS (banco JSON na rede) ---
-# db_issues, db_usuarios, db_clashes, db_anotacoes_pdf e config.json.
-PASTA_DADOS_PADRAO = r"Z:\Desenvolvimento\Projetos\Vizzo\banco"
-DB_DIR = os.environ.get("CADARI_VIZZO_PASTA_DADOS", PASTA_DADOS_PADRAO)
+# --- BASE DE DADOS COMUM (Z:\Desenvolvimento\Dados) ---
+PASTA_BASE_COMUM = r"Z:\Desenvolvimento\Dados"
+AMBIENTES = {
+    "producao": {"nome": "Produção", "pasta_dados": os.path.join(PASTA_BASE_COMUM, "Vizzo")},
+    "testes": {"nome": "Testes", "pasta_dados": os.path.join(PASTA_BASE_COMUM, "Vizzo_Testes")},
+}
+# Onde o banco ficava até a versão 1.x; usado só pela migração (dados/migracao.py).
+PASTA_DADOS_ANTIGA = r"Z:\Desenvolvimento\Projetos\Vizzo\banco"
+
+
+def _ambiente() -> str:
+    """Ambiente ativo: a variável CADARI_VIZZO_AMBIENTE ou, sem ela, Produção no
+    executável e Testes no código-fonte."""
+    escolhido = (os.environ.get("CADARI_VIZZO_AMBIENTE") or "").strip().lower()
+    if escolhido in AMBIENTES:
+        return escolhido
+    return "producao" if getattr(sys, "frozen", False) else "testes"
+
+
+AMBIENTE = _ambiente()
+NOME_AMBIENTE = AMBIENTES[AMBIENTE]["nome"]
+PASTA_DADOS = os.environ.get("CADARI_VIZZO_PASTA_DADOS") or AMBIENTES[AMBIENTE]["pasta_dados"]
+PASTA_ENTRADA = os.path.join(PASTA_DADOS, "entrada")  # o que alimenta o programa
+PASTA_SAIDA = os.path.join(PASTA_DADOS, "saida")      # o que o programa produz
+
+# Banco (db_issues, db_usuarios, db_clashes, db_anotacoes_pdf) em saida\.
+DB_DIR = PASTA_SAIDA
 DB_FILE = os.path.join(DB_DIR, "db_issues.json")
 # Cópias de segurança dos arquivos do banco. None = <DB_DIR>\backups, resolvido
 # na hora do uso (banco_json.pasta_backup), para acompanhar quem troca DB_DIR.
 BACKUP_DIR = None
-ARQUIVO_CONFIG = os.path.join(DB_DIR, "config.json")
+ARQUIVO_CONFIG = os.path.join(PASTA_ENTRADA, "config.json")
 
 # Valores usados quando o config.json não existe ou não traz a chave.
 _PADROES = {
