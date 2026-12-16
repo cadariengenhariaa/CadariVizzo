@@ -48,6 +48,15 @@ from utils import agora_str, carregar_anotacoes, filtro_issues_pdf, proximo_id, 
 ZOOM_MINIMO = 0.15
 ZOOM_MAXIMO = 5.0
 MARGEM_PRANCHA = 40
+PASSO_ZOOM = 1.2  # cada clique da roda / do +/- multiplica (ou divide) o zoom por este fator
+# Renderização: a prancha inteira só é rasterizada se couber neste número de
+# pixels; acima disso (zoom alto em A0/A1) só a área visível + uma folga.
+PIXELS_PAGINA_INTEIRA = 6_000_000
+FOLGA_AREA_VISIVEL = 0.2  # fração da tela renderizada além de cada borda (rolar sem re-renderizar)
+ESPERA_RENDER_MS = 150  # sem zoom/rolagem por este tempo -> renderiza nítido
+# Suavização 4 (de 8): ~3x mais rápido em pranchas com muitos vetores, sem
+# diferença visível nas linhas e textos.
+fitz.TOOLS.set_aa_level(4)
 _CACHE_SELOS = {}
 
 
@@ -148,12 +157,19 @@ class PDFViewerFrame(tk.Frame):
         self.temp_bg = None
         self._updating_zoom = False
 
-        # zoom com preview instantâneo (PIL) + re-renderização real debounced
-        self._zoom_debounce_id = None
-        self._pil_image_base = None
-        self._zoom_base_level = None
+        # renderização por área visível: prévia instantânea (recorte da
+        # miniatura/tile redimensionado) e render nítido após uma pausa
+        self._render_id = None
+        self._previa_pendente = False
+        self._ajustando_vista = False
+        self._pagina_cache = (None, None, None)  # (chave, página, display list)
+        self._chave_render = None
+        self._miniatura = None  # página inteira em resolução menor: fonte da prévia
+        self._tile = None  # último render nítido: {"img", "zoom", "x", "y"}
+        self._exibido = None  # retângulo (no zoom atual) coberto pela imagem exibida
         self._imagem_item = None
-        self._largura_preview_atual = None
+        self._zoom_marcacoes = None  # zoom em que pinos/marcações foram desenhados
+        self._largura_preview_atual = None  # tamanho da página no zoom atual (px do canvas)
         self._altura_preview_atual = None
 
         # marcações livres (desenho/forma/balão/texto/selo), persistidas
@@ -472,7 +488,8 @@ class PDFViewerFrame(tk.Frame):
         hbar = ttk.Scrollbar(canvas_frame, orient=tk.HORIZONTAL, style="Fino.Horizontal.TScrollbar")
         hbar.pack(side=tk.BOTTOM, fill=tk.X)
         self.canvas = tk.Canvas(canvas_frame, bg=TEMA["pagina"], cursor="arrow", highlightthickness=0,
-                                xscrollcommand=hbar.set, yscrollcommand=vbar.set,
+                                xscrollcommand=lambda *a: (hbar.set(*a), self._ao_mover_vista()),
+                                yscrollcommand=lambda *a: (vbar.set(*a), self._ao_mover_vista()),
                                 yscrollincrement=1, xscrollincrement=1)
         self.canvas.pack(fill=tk.BOTH, expand=True)
         vbar.config(command=self.canvas.yview)
@@ -490,7 +507,7 @@ class PDFViewerFrame(tk.Frame):
         self.canvas.bind("<Button-5>", self.rolar_vertical)
         self.canvas.bind("<Shift-Button-4>", self.rolar_horizontal)
         self.canvas.bind("<Shift-Button-5>", self.rolar_horizontal)
-        self.canvas.bind("<Configure>", lambda e: self._atualizar_regiao())
+        self.canvas.bind("<Configure>", lambda e: (self._atualizar_regiao(), self._ao_mover_vista()))
 
         # "?" no canto inferior esquerdo da prancha: quadro com os atalhos
         self.btn_atalhos = Botao(canvas_frame, "", variante="secundario", icone=Icone.AJUDA, largura=34, altura=34,
@@ -1253,23 +1270,22 @@ class PDFViewerFrame(tk.Frame):
 
     def zoom_in_btn(self):
         if self.pdf_document:
-            self._ajustar_zoom(self.zoom_level + 0.2)
+            self._ajustar_zoom(self.zoom_level * PASSO_ZOOM)
 
     def zoom_out_btn(self):
         if self.pdf_document:
-            self._ajustar_zoom(self.zoom_level - 0.2)
+            self._ajustar_zoom(self.zoom_level / PASSO_ZOOM)
 
     def zoom_com_mouse(self, event):
+        """Ctrl+roda: zoom mantendo parado o ponto da prancha sob o cursor."""
         if not self.pdf_document:
             return
-        if event.num == 4 or (getattr(event, "delta", 0) and event.delta > 0):
-            self._ajustar_zoom(self.zoom_level + 0.2)
+        delta = getattr(event, "delta", 0)
+        if delta:
+            passos = max(-3.0, min(3.0, delta / 120))  # mouses de alta resolução mandam frações
         else:
-            self._ajustar_zoom(self.zoom_level - 0.2)
-
-    def _commit_zoom_real(self):
-        self._zoom_debounce_id = None
-        self.render_page()
+            passos = 1 if event.num == 4 else -1
+        self._ajustar_zoom(self.zoom_level * PASSO_ZOOM ** passos, ancora=(event.x, event.y))
 
     def next_page(self):
         if self.pdf_document and self.current_page < self.pdf_document.page_count - 1:
@@ -1509,39 +1525,164 @@ class PDFViewerFrame(tk.Frame):
             self.zoom_level = self._zoom_para_caber()
             self.render_page()
 
-    def _ajustar_zoom(self, novo_zoom):
-        """Aplica um novo nível de zoom com feedback visual instantâneo
-        (redimensionando a imagem já carregada via PIL, sem re-rasterizar o
-        PDF a cada tick de scroll) e agenda a re-renderização real (nítida)
-        depois de um curto período sem novos eventos de zoom."""
+    def _ajustar_zoom(self, novo_zoom, ancora=None):
+        """Novo nível de zoom com resposta imediata: as marcações são
+        escaladas, a vista é reposicionada para manter parado o ponto sob
+        `ancora` (cursor; sem âncora, o centro da tela) e a prancha aparece
+        na hora como prévia (recorte redimensionado só da área visível). O
+        render nítido vem depois de uma pausa sem zoom."""
         novo_zoom = max(ZOOM_MINIMO, min(ZOOM_MAXIMO, novo_zoom))
-        if abs(novo_zoom - self.zoom_level) < 1e-6:
+        if abs(novo_zoom - self.zoom_level) < 1e-6 or not self._largura_preview_atual:
             return
+        cw, ch = max(1, self.canvas.winfo_width()), max(1, self.canvas.winfo_height())
+        ex, ey = ancora if ancora else (cw / 2, ch / 2)
+        px = self.canvas.canvasx(ex) / self.zoom_level  # ponto da página (pt) sob a âncora
+        py = self.canvas.canvasy(ey) / self.zoom_level
+        fator = novo_zoom / self.zoom_level
         self.zoom_level = novo_zoom
-        self._aplicar_preview_zoom()
+        w, h = self._tamanho_pagina()
+        self._largura_preview_atual, self._altura_preview_atual = w, h
+        self.canvas.scale("marcacao", 0, 0, fator, fator)
+        self._desenhar_sombra(w, h)
+        self._ajustando_vista = True
+        try:
+            self._atualizar_regiao()
+            x0, y0, x1, y1 = (float(v) for v in str(self.canvas.cget("scrollregion")).split())
+            self.canvas.xview_moveto((px * novo_zoom - ex - x0) / (x1 - x0))
+            self.canvas.yview_moveto((py * novo_zoom - ey - y0) / (y1 - y0))
+        finally:
+            self._ajustando_vista = False
+        self._mostrar_previa()
         self.lbl_zoom_pct.config(text=f"{int(self.zoom_level * 100)}%")
-        if self._zoom_debounce_id:
-            self.after_cancel(self._zoom_debounce_id)
-        self._zoom_debounce_id = self.after(180, self._commit_zoom_real)
+        self._agendar_render()
 
-    def _aplicar_preview_zoom(self):
-        if self._pil_image_base is None or not self._zoom_base_level or self._imagem_item is None:
-            return
-        fator_total = self.zoom_level / self._zoom_base_level
-        novo_w = max(1, int(self._pil_image_base.width * fator_total))
-        novo_h = max(1, int(self._pil_image_base.height * fator_total))
+    # ---------- renderização por área visível ----------
+    def _pagina_atual(self):
+        """Página e display list (o conteúdo já interpretado, reaproveitado
+        a cada render) da página atual."""
+        chave = (id(self.pdf_document), self.current_page)
+        if self._pagina_cache[0] != chave:
+            pagina = self.pdf_document.load_page(self.current_page)
+            self._pagina_cache = (chave, pagina, pagina.get_displaylist())
+        return self._pagina_cache[1], self._pagina_cache[2]
 
-        img_redim = self._pil_image_base.resize((novo_w, novo_h), Image.BILINEAR)
-        self.current_image = ImageTk.PhotoImage(img_redim, master=self)
+    def _tamanho_pagina(self):
+        pagina, _ = self._pagina_atual()
+        return pagina.rect.width * self.zoom_level, pagina.rect.height * self.zoom_level
+
+    def _rasterizar(self, zoom, area=None):
+        """Imagem da página no `zoom`; `area` (x0, y0, x1, y1 em px do canvas
+        nesse zoom) limita à região. Devolve {"img", "zoom", "x", "y"}, com
+        (x, y) = canto da imagem no canvas."""
+        pagina, lista = self._pagina_atual()
+        ox, oy = pagina.rect.x0, pagina.rect.y0
+        clip = None
+        if area is not None:
+            x0, y0, x1, y1 = area
+            clip = fitz.Rect(ox + x0 / zoom, oy + y0 / zoom, ox + x1 / zoom, oy + y1 / zoom)
+        pix = lista.get_pixmap(matrix=fitz.Matrix(zoom, zoom), clip=clip, alpha=False)
+        img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        return {"img": img, "zoom": zoom, "x": pix.x - round(ox * zoom), "y": pix.y - round(oy * zoom)}
+
+    def _vista(self, folga=0.0):
+        """Retângulo visível da página (px do canvas no zoom atual), com
+        `folga` (fração da tela) em cada borda; None se nada está visível."""
+        w, h = self._largura_preview_atual or 0, self._altura_preview_atual or 0
+        cw, ch = max(1, self.canvas.winfo_width()), max(1, self.canvas.winfo_height())
+        x0, y0 = self.canvas.canvasx(0), self.canvas.canvasy(0)
+        mx, my = cw * folga, ch * folga
+        area = (max(0, int(x0 - mx)), max(0, int(y0 - my)),
+                min(int(math.ceil(w)), int(math.ceil(x0 + cw + mx))), min(int(math.ceil(h)), int(math.ceil(y0 + ch + my))))
+        return area if area[2] > area[0] and area[3] > area[1] else None
+
+    def _exibir(self, img, x, y):
+        self.current_image = ImageTk.PhotoImage(img, master=self)
         self.canvas.itemconfig(self._imagem_item, image=self.current_image)
-        self.canvas.delete("sombra")
+        self.canvas.coords(self._imagem_item, x, y)
+        self._exibido = (x, y, x + img.width, y + img.height, self.zoom_level)
 
-        fator_passo = novo_w / self._largura_preview_atual if self._largura_preview_atual else fator_total
-        if abs(fator_passo - 1.0) > 1e-9:
-            self.canvas.scale("marcacao", 0, 0, fator_passo, fator_passo)
-        self._largura_preview_atual = novo_w
-        self._altura_preview_atual = novo_h
-        self._atualizar_regiao()
+    def _compor(self, area):
+        """Monta a `area` (no zoom atual) a partir do que já foi
+        renderizado — miniatura da página inteira e, por cima, o último
+        render nítido —, só redimensionando: leva milissegundos."""
+        x0, y0, x1, y1 = area
+        alvo = Image.new("RGB", (x1 - x0, y1 - y0), "#FFFFFF")
+        fontes = [self._miniatura] + ([self._tile] if self._tile is not self._miniatura else [])
+        for fonte in fontes:
+            if not fonte:
+                continue
+            img, f = fonte["img"], fonte["zoom"] / self.zoom_level  # px da fonte por px do alvo
+            sx0, sy0 = x0 * f - fonte["x"], y0 * f - fonte["y"]
+            sx1, sy1 = x1 * f - fonte["x"], y1 * f - fonte["y"]
+            ix0, iy0 = max(0.0, sx0), max(0.0, sy0)
+            ix1, iy1 = min(float(img.width), sx1), min(float(img.height), sy1)
+            if ix1 - ix0 < 1 or iy1 - iy0 < 1:
+                continue
+            tamanho = (max(1, round((ix1 - ix0) / f)), max(1, round((iy1 - iy0) / f)))
+            pedaco = img.resize(tamanho, Image.BILINEAR, box=(ix0, iy0, ix1, iy1))
+            alvo.paste(pedaco, (round((ix0 - sx0) / f), round((iy0 - sy0) / f)))
+        return alvo
+
+    def _mostrar_previa(self):
+        self._previa_pendente = False
+        if not self.pdf_document or self._imagem_item is None:
+            return
+        area = self._vista(folga=0.1)
+        if area:
+            self._exibir(self._compor(area), area[0], area[1])
+
+    def _ao_mover_vista(self):
+        """Rolou/arrastou/redimensionou: se a parte visível saiu da imagem
+        exibida, mostra a prévia na hora e agenda o render nítido."""
+        if self._ajustando_vista or not self.pdf_document or self._imagem_item is None or self._previa_pendente:
+            return
+        area = self._vista()
+        ex = self._exibido
+        if area is None or (ex and abs(ex[4] - self.zoom_level) < 1e-9 and ex[0] <= area[0] and ex[1] <= area[1]
+                            and ex[2] >= area[2] and ex[3] >= area[3]):
+            return
+        self._previa_pendente = True
+        self.after_idle(self._mostrar_previa)
+        self._agendar_render()
+
+    def _agendar_render(self, espera=ESPERA_RENDER_MS):
+        self._cancelar_render()
+        self._render_id = self.after(espera, self._render_nitido)
+
+    def _cancelar_render(self):
+        if self._render_id:
+            self.after_cancel(self._render_id)
+            self._render_id = None
+
+    def _render_nitido(self):
+        """Rasteriza no zoom atual: a página inteira se for pequena, senão só
+        a área visível com folga. Pinos e marcações voltam ao tamanho certo
+        (na prévia eles foram só escalados)."""
+        self._render_id = None
+        if not self.pdf_document or self._imagem_item is None:
+            return
+        w, h = self._tamanho_pagina()
+        inteira = w * h <= PIXELS_PAGINA_INTEIRA
+        area = None if inteira else self._vista(folga=FOLGA_AREA_VISIVEL)
+        if not inteira and area is None:
+            return
+        self._tile = self._rasterizar(self.zoom_level, area)
+        if inteira and (self._miniatura is None or self._miniatura["zoom"] < self.zoom_level):
+            self._miniatura = self._tile
+        self._exibir(self._tile["img"], self._tile["x"], self._tile["y"])
+        if self._zoom_marcacoes != self.zoom_level:
+            self._zoom_marcacoes = self.zoom_level
+            self.draw_pins()
+            self.desenhar_anotacoes()
+
+    def _garantir_miniatura(self):
+        """Página inteira em baixa resolução (até ~1,5 MP) para a prévia,
+        quando a página no zoom atual é grande demais para ser inteira."""
+        if self._miniatura is not None:
+            return
+        pagina, _ = self._pagina_atual()
+        zoom = min(self.zoom_level, math.sqrt(1_500_000 / max(1.0, pagina.rect.width * pagina.rect.height)))
+        self._miniatura = self._rasterizar(zoom)
 
     def _atualizar_regiao(self):
         """Centraliza a prancha quando ela é menor que a área visível (a
@@ -1567,32 +1708,34 @@ class PDFViewerFrame(tk.Frame):
             fator = (9 - k) / 9 * (0.05 if escuro else 0.11)
             cor = "#{:02X}{:02X}{:02X}".format(*(round(c * (1 - fator)) for c in (r0, g0, b0)))
             self.canvas.create_rectangle(-k, -k + 4, w + k, h + k + 4, fill=cor, outline="", tags=("sombra",))
+        # folha branca: aparece onde a prancha ainda não foi renderizada
+        self.canvas.create_rectangle(0, 0, w, h, fill="#FFFFFF", outline="", tags=("sombra",))
         self.canvas.create_rectangle(-1, -1, w, h, outline=TEMA["card_borda"], tags=("sombra",))
         self.canvas.tag_lower("sombra")
 
     def render_page(self):
+        """Redesenha a página atual do zero (abrir, trocar de página, ajustar
+        o zoom por comando). Para o zoom contínuo, ver `_ajustar_zoom`."""
         if not self.pdf_document:
             return
-        if self._zoom_debounce_id:
-            self.after_cancel(self._zoom_debounce_id)
-            self._zoom_debounce_id = None
-
-        page = self.pdf_document.load_page(self.current_page)
-        mat = fitz.Matrix(self.zoom_level, self.zoom_level)
-        pix = page.get_pixmap(matrix=mat)
-
-        img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
-        self.current_image = ImageTk.PhotoImage(img, master=self)
-
-        self._pil_image_base = img
-        self._zoom_base_level = self.zoom_level
-        self._largura_preview_atual = pix.width
-        self._altura_preview_atual = pix.height
+        self._cancelar_render()
+        chave = (id(self.pdf_document), self.current_page)
+        if self._chave_render != chave:  # outra página: o que estava renderizado não serve
+            self._chave_render = chave
+            self._miniatura = self._tile = None
+        w, h = self._tamanho_pagina()
+        self._largura_preview_atual, self._altura_preview_atual = w, h
 
         self.canvas.delete("all")
-        self._desenhar_sombra(pix.width, pix.height)
-        self._imagem_item = self.canvas.create_image(0, 0, anchor=tk.NW, image=self.current_image)
+        self._desenhar_sombra(w, h)
+        self._imagem_item = self.canvas.create_image(0, 0, anchor=tk.NW)
+        self._exibido = None
         self._atualizar_regiao()
+        self.update_idletasks()  # a vista (rolagem) já no lugar antes de escolher a área
+        if w * h > PIXELS_PAGINA_INTEIRA:
+            self._garantir_miniatura()
+        self._zoom_marcacoes = self.zoom_level  # pinos e marcações são desenhados logo abaixo
+        self._render_nitido()
 
         self.lbl_zoom_pct.config(text=f"{int(self.zoom_level * 100)}%")
         self._atualizar_cabecalho()
@@ -1600,7 +1743,7 @@ class PDFViewerFrame(tk.Frame):
         self.draw_pins()
         self.desenhar_anotacoes()
         if self.painel:
-            self.painel.atualizar_lista()
+            self.painel.atualizar_pagina()
 
     # ---------- pins (comentários) ----------
     def draw_pins(self):
