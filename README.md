@@ -6,7 +6,7 @@
 
 Verificação, certificação e acompanhamento de projetos da Cadari: pranchas em PDF e modelos BIM em IFC, num só lugar.
 
-**Status:** em produção · **Versão:** 1.0.0 · **Python:** 3.14 · [Histórico de versões](CHANGELOG.md)
+**Status:** em produção · **Versão:** 2.0.0 · **Python:** 3.14 · [Histórico de versões](CHANGELOG.md)
 
 ## Índice
 

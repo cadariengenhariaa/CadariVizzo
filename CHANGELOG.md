@@ -4,6 +4,29 @@ Formato: a versão mais nova primeiro. Cada versão distribuída tem uma entrada
 
 Seções usadas em cada versão, só as que tiverem conteúdo: Adicionado, Alterado, Corrigido, Removido.
 
+## 2.0.0 (2026-12-16)
+
+Atividades [15] Base de Dados x programas internos e [5] Aumentar a caixa de digitação.
+
+### Alterado
+- **Pasta de dados na base comum dos programas internos:** o banco sai de `Z:\Desenvolvimento\Projetos\Vizzo\banco` e vai para `Z:\Desenvolvimento\Dados\Vizzo` (`saida\` com o banco, `entrada\config.json`). Executáveis 1.x não abrem depois da migração; ver `docs/base_de_dados.md`.
+- Repositório reorganizado no padrão da Cadari: código em `src/cadari_vizzo/`, telas em `interface/`, camada de dados em `dados/`, comandos em `scripts/`, regras do clash em `data/`.
+- Endereços da rede trocáveis pelo `entrada\config.json`, sem gerar nova versão.
+- Versão única em `__version__`, mostrada no título da janela, no instalador e no log diário (pasta `logs`).
+- O núcleo não depende mais do tkinter; tema visual em `interface/tema.py`.
+
+### Adicionado
+- [5] Painel do PDF com as seções Problemas e Comentários; descrição do problema ocupa a altura livre, com até 500 caracteres e contador; caixa de resposta cresce com o texto.
+- Ambientes de Produção (`Vizzo`) e Testes (`Vizzo_Testes`): o executável usa Produção, o código-fonte usa Testes; `[TESTES]` no título.
+- Contrato de dados do Vizzo (`dados/contrato.py`) e documentação da base comum.
+- Comentários limitados a 500 caracteres, com contador nas caixas de comentário; o limite da descrição ([5]) passa a vir do mesmo contrato de dados.
+- `scripts\migrar_dados.bat` (migração do banco) e `scripts\atualizar_testes.bat` (Produção para Testes).
+
+### Corrigido
+- Os testes gravavam backups na pasta de backups do banco de produção; agora cada teste usa uma pasta temporária própria.
+- Teste de "Ajuda e suporte" travava esperando a confirmação de abrir chamado.
+- Versão de diagnóstico sem o dicionário do corretor ortográfico.
+
 ## 1.0.0 (2026-12-15)
 
 ### Adicionado
