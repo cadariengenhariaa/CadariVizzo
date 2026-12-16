@@ -11,7 +11,7 @@ CLI decide como logar."""
 import json
 import os
 
-from cadari_vizzo import banco_json
+from cadari_vizzo.dados import banco_json
 from cadari_vizzo import config
 
 

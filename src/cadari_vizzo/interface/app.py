@@ -18,6 +18,7 @@ from cadari_vizzo.interface.dialogos_conta import DialogLogin, DialogTrocarSenha
 from cadari_vizzo.interface.painel_usuarios import PainelUsuarios
 from cadari_vizzo.auth.usuarios import carregar_usuarios, salvar_usuarios
 from cadari_vizzo.config import ICONE_VIZZO_ICO, ICONE_VIZZO_PNG, OBRAS_FILE, PROJETOS_DIR, VERSAO
+from cadari_vizzo.dados.obras import ErroCadastroObras, ler_cadastro_obras
 from cadari_vizzo.interface.tema import MODOS_TEMA, TEMA
 from cadari_vizzo.interface.tela_consulta import ConsultaFrame
 from cadari_vizzo.dashboard.dados_painel import resumo_projetos
@@ -36,15 +37,6 @@ from cadari_vizzo.interface.tela_verificacao import TelaVerificacao
 from cadari_vizzo.utils import carregar_banco_dados as _carregar_banco_dados
 from cadari_vizzo.utils import definir_avisos
 from cadari_vizzo.utils import salvar_banco_dados as _salvar_banco_dados
-
-# openpyxl é necessário para ler o cadastro de obras (.xlsm).
-# É importado de forma defensiva — se faltar, o app continua a funcionar
-# e apenas avisa que a lista de obras ficará vazia.
-try:
-    from openpyxl import load_workbook
-    OPENPYXL_OK = True
-except ImportError:
-    OPENPYXL_OK = False
 
 # Avisos do núcleo (banco na rede fora do ar) aparecem como caixa de diálogo.
 definir_avisos(aviso=messagebox.showwarning, erro=messagebox.showerror)
@@ -364,66 +356,19 @@ class AppCDE(tk.Tk):
     # CADASTRO DE OBRAS (Excel)
     # ==========================================
     def carregar_obras(self, silencioso=True):
-        """
-        Lê a coluna B (a partir de B7) do arquivo OBRAS_FILE e popula self.obras_lista
-        com os números de obra (Nº CADARI). O cabeçalho 'N CADARI' em B7 é descartado
-        automaticamente. Aceita valores numéricos e textuais; remove duplicatas
-        mantendo a ordem.
-        """
+        """Lê o cadastro de obras (OBRAS_FILE) e popula self.obras_lista e
+        self.obras_info. A leitura fica em dados/obras.py; aqui só os avisos."""
         self.obras_lista = []
-
-        if not OPENPYXL_OK:
-            if not silencioso:
-                messagebox.showwarning(
-                    "openpyxl ausente",
-                    "A biblioteca openpyxl não está instalada.\n"
-                    "Sem ela, a lista de obras ficará vazia.\n\nInstale com:  pip install openpyxl"
-                )
-            return
-
-        if not os.path.exists(OBRAS_FILE):
-            if not silencioso:
-                messagebox.showwarning(
-                    "Cadastro de obras indisponível",
-                    f"Não foi possível encontrar:\n{OBRAS_FILE}\n\n"
-                    "Verifique a conexão com a rede (unidade Z:)."
-                )
-            return
-
         try:
-            wb = load_workbook(OBRAS_FILE, data_only=True, read_only=True, keep_vba=True)
-            ws = wb.active  # primeira planilha; ajuste se precisar de outra
-            vistos = set()
-            ordem = []
-            info = {}
-            for row in ws.iter_rows(min_row=7, min_col=2, max_col=8, values_only=True):
-                valor = row[0]
-                if valor is None:
-                    continue
-                txt = str(valor).strip()
-                if not txt:
-                    continue
-                if txt.upper().replace(".", "").replace(" ", "") in ("NCADARI", "N°CADARI", "NºCADARI"):
-                    continue
-                if txt not in vistos:
-                    vistos.add(txt)
-                    ordem.append(txt)
-                    # colunas: B Nº CADARI, C início, D nome do projeto, E comercial,
-                    # F cliente, G desenhista, H projetista
-                    limpar = lambda v: (str(v).strip() if v not in (None, "-") else "")  # noqa: E731
-                    info[txt] = {"nome": limpar(row[2]), "cliente": limpar(row[4]),
-                                 "projetista": limpar(row[6])}
-            wb.close()
-            self.obras_lista = ordem
-            self.obras_info = info
+            cadastro = ler_cadastro_obras(OBRAS_FILE)
+        except ErroCadastroObras as e:
             if not silencioso:
-                messagebox.showinfo("Obras", f"{len(self.obras_lista)} obras carregadas do cadastro.")
-        except Exception as e:
-            if not silencioso:
-                messagebox.showerror(
-                    "Erro ao ler cadastro de obras",
-                    f"Falha ao abrir {OBRAS_FILE}\n\nErro: {e}"
-                )
+                messagebox.showwarning("Cadastro de obras indisponível", str(e))
+            return
+        self.obras_lista = cadastro.numeros
+        self.obras_info = cadastro.info
+        if not silencioso:
+            messagebox.showinfo("Obras", f"{len(self.obras_lista)} obras carregadas do cadastro.")
 
     # ==========================================
     # NAVEGAÇÃO ENTRE TELAS

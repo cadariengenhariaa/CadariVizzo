@@ -18,7 +18,7 @@ import os
 import re
 import secrets
 
-from cadari_vizzo import banco_json
+from cadari_vizzo.dados import banco_json
 from cadari_vizzo import config
 from cadari_vizzo.utils import agora_str
 

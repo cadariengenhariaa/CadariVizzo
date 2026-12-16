@@ -6,7 +6,7 @@ from tkinter import messagebox, ttk
 
 from PIL import ImageTk
 
-from cadari_vizzo import banco_json
+from cadari_vizzo.dados import banco_json
 from cadari_vizzo.auth import sessao
 from cadari_vizzo.interface import visual_login
 from cadari_vizzo import preferencias

@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from cadari_vizzo import config
-from cadari_vizzo import banco_json
+from cadari_vizzo.dados import banco_json
 from cadari_vizzo.auth.usuarios import bootstrap_admin_inicial
 
 

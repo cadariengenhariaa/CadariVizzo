@@ -4,7 +4,7 @@ import logging
 import os
 from datetime import datetime
 
-from cadari_vizzo import banco_json
+from cadari_vizzo.dados import banco_json
 from cadari_vizzo.config import DB_DIR, DB_FILE
 
 ANOTACOES_FILE = os.path.join(DB_DIR, "db_anotacoes_pdf.json")

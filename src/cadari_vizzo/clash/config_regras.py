@@ -4,8 +4,6 @@ folgas, exclusões, severidade e mapeamento de disciplina. Nenhum valor
 aqui é norma: tudo o que vem marcado no YAML como "padrão a validar pela
 equipe" é uma estimativa de mercado que a equipe de projeto deve
 revisar antes de confiar no relatório gerado."""
-import os
-
 import yaml
 
 from cadari_vizzo.config import dado
