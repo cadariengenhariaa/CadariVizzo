@@ -29,17 +29,18 @@ em PDF, XLSX, BCF 2.1 e JSON.
    opcionalmente, filtre por disciplina/severidade/status antes de
    gerar o arquivo.
 
-Também é possível rodar pela linha de comando, sem abrir o app:
+Também é possível rodar pela linha de comando, sem abrir o app (na raiz do
+repositório, depois de `set PYTHONPATH=src`):
 
 ```bash
-python -m clash.cli modelo_arquitetura.ifc modelo_estrutura.ifc modelo_hidraulica.ifc
+python -m cadari_vizzo.clash.cli modelo_arquitetura.ifc modelo_estrutura.ifc modelo_hidraulica.ifc
 ```
 
 Use `--regras caminho/outro_regras.yaml` para usar um arquivo de regras
 diferente do padrão, e `--nao-salvar` para só inspecionar o resultado
 sem mesclar com a revisão anterior nem gravar `db_clashes.json`.
 
-## Configurando as regras (`clash/regras_clash.yaml`)
+## Configurando as regras (`data/regras_clash.yaml`)
 
 Pode ser editado direto no arquivo (versionado em Git) ou pela aba
 **Regras** da tela do app. Principais seções:
