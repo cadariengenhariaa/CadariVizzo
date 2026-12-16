@@ -533,7 +533,18 @@ class PainelComentarios(tk.Frame):
         return next((i for i in self.app.issues if i.get("id") == issue_id), None)
 
     # ---------- lista de cartões ----------
+    def atualizar_pagina(self):
+        """Troca de página/zoom no visualizador: a lista só é refeita se
+        mudou o documento ou se o filtro é "Só desta página" (refazer os
+        cartões a cada render deixava o zoom e a navegação lentos)."""
+        if self.escopo == "pagina" or getattr(self, "_documento_listado", None) != self.viewer.current_pdf_path:
+            self.atualizar_lista()
+            return
+        pagina = self.viewer.current_page + 1 if self.viewer.pdf_document else None
+        self.lbl_pagina.config(text=f"Página {pagina:02d}" if pagina else "Página —")
+
     def atualizar_lista(self):
+        self._documento_listado = self.viewer.current_pdf_path
         pagina = self.viewer.current_page + 1 if self.viewer.pdf_document else None
         self.lbl_pagina.config(text=f"Página {pagina:02d}" if pagina else "Página —")
         total = len(self.issues_do_documento())

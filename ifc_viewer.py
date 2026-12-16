@@ -87,12 +87,12 @@ class _VTKTkCanvas(tk.Frame):
     Tcl/Tk usado pelo tkinter). Os eventos de mouse são capturados pelo
     próprio Tkinter e repassados manualmente ao interactor do VTK.
 
-    Eventos de arraste (botão pressionado + movimento) e a roda do mouse
-    disparam um Render imediatamente. O simples "passar o mouse por cima"
-    (sem nenhum botão pressionado) também é repassado ao interactor — é
-    necessário para a pré-visualização ao vivo das ferramentas de medição —
-    mas SEM forçar um Render a cada pixel: quem decide se algo realmente
-    mudou (e portanto precisa redesenhar) é o estilo/viewer."""
+    Desempenho: o interactor NÃO desenha sozinho (EnableRenderOff) — antes
+    cada clique da roda desenhava a cena 3 vezes e cada movimento de
+    arraste 2. Eventos de mouse pedem `agendar_render()`, que junta tudo o
+    que chegou numa rodada de eventos em um único Render. O "passar o
+    mouse por cima" (necessário para a prévia ao vivo das medições) também
+    é agrupado: só a última posição de cada rodada é processada."""
 
     def __init__(self, parent, width=800, height=600):
         super().__init__(parent, width=width, height=height, bg="black")
@@ -106,6 +106,9 @@ class _VTKTkCanvas(tk.Frame):
         self.interactor = vtk.vtkGenericRenderWindowInteractor()
         self.render_window.SetInteractor(self.interactor)
         self.interactor.Initialize()
+        self.interactor.EnableRenderOff()  # quem desenha é agendar_render (1 Render por rodada de eventos)
+        self._render_pendente = False
+        self._hover_pendente = None
 
         self.on_resize_extra = None  # callback opcional do viewer (ex.: re-sincronizar a caixa de corte)
         self.bind("<Configure>", self._on_resize)
@@ -121,14 +124,36 @@ class _VTKTkCanvas(tk.Frame):
         self.bind("<B3-Motion>", lambda e: self._despachar(e, "MouseMoveEvent"))
         self.bind("<MouseWheel>", self._on_mouse_wheel)
 
+    def agendar_render(self):
+        """Pede um Render para quando os eventos pendentes acabarem: vários
+        movimentos/cliques da roda seguidos viram um desenho só."""
+        if not self._render_pendente:
+            self._render_pendente = True
+            self.after_idle(self._renderizar)
+
+    def _renderizar(self):
+        self._render_pendente = False
+        if self.winfo_exists():
+            self.render_window.Render()
+
     def _despachar(self, event, nome_evento):
         self.focus_set()
         self.interactor.SetEventInformationFlipY(event.x, event.y, 0, 0, chr(0), 0, None)
         getattr(self.interactor, nome_evento)()
-        self.render_window.Render()
+        self.agendar_render()
 
     def _despachar_hover(self, event):
-        self.interactor.SetEventInformationFlipY(event.x, event.y, 0, 0, chr(0), 0, None)
+        # só a última posição de cada rodada de eventos (a prévia da medição faz um "pick" 3D por posição)
+        if self._hover_pendente is None:
+            self.after_idle(self._processar_hover)
+        self._hover_pendente = (event.x, event.y)
+
+    def _processar_hover(self):
+        if self._hover_pendente is None or not self.winfo_exists():
+            return
+        x, y = self._hover_pendente
+        self._hover_pendente = None
+        self.interactor.SetEventInformationFlipY(x, y, 0, 0, chr(0), 0, None)
         self.interactor.MouseMoveEvent()
 
     def _on_mouse_wheel(self, event):
@@ -137,7 +162,7 @@ class _VTKTkCanvas(tk.Frame):
             self.interactor.MouseWheelForwardEvent()
         else:
             self.interactor.MouseWheelBackwardEvent()
-        self.render_window.Render()
+        self.agendar_render()
 
     def _on_resize(self, event):
         if event.width <= 1 or event.height <= 1:
@@ -1972,7 +1997,7 @@ class IFCViewerFrame(tk.Frame):
         camera.SetPosition(*(fp[i] + vetor[i] for i in range(3)))
         camera.SetViewUp(*EIXO_VERTICAL_MUNDO)
         self.renderer.ResetCameraClippingRange()
-        self.vtk_canvas.render_window.Render()
+        self.vtk_canvas.agendar_render()
 
     # ---------- navegação em primeira pessoa ----------
     def _diagonal_modelo(self):
@@ -2045,7 +2070,7 @@ class IFCViewerFrame(tk.Frame):
         camera.SetFocalPoint(*nova_fp)
         camera.SetViewUp(*EIXO_VERTICAL_MUNDO)
         self.renderer.ResetCameraClippingRange()
-        self.vtk_canvas.render_window.Render()
+        self.vtk_canvas.agendar_render()
 
     # ---------- ferramentas de medição (régua, ângulo, laser) ----------
     def _ponto_3d_no_clique(self, x, y):
@@ -2122,7 +2147,7 @@ class IFCViewerFrame(tk.Frame):
         meio = [(origem[i] + ponto_atual[i]) / 2 for i in range(3)]
         rotulo = self._criar_rotulo(meio, f"{distancia:.2f} m", cor=(0.0, 1.0, 1.0))
         self._preview_actors = [linha, rotulo]
-        self.vtk_canvas.render_window.Render()
+        self.vtk_canvas.agendar_render()
 
     def _concluir_medicao_regua(self):
         self._limpar_previa()
