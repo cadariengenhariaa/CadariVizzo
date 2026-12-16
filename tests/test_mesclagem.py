@@ -5,9 +5,7 @@ antiga na memória regravou o banco inteiro)."""
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from utils import mesclar_issues, migrar_status
+from cadari_vizzo.utils import mesclar_issues, migrar_status
 
 
 def _i(id_, mod="20/10/2026 10:00:00", **kw):

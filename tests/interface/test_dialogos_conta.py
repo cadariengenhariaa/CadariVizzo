@@ -13,9 +13,7 @@ import sys
 import tempfile
 import tkinter as tk
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-import config
+from cadari_vizzo import config
 
 config.DB_DIR = tempfile.mkdtemp(prefix="teste_cadari_auth_dialogs_")
 
@@ -23,8 +21,19 @@ config.DB_DIR = tempfile.mkdtemp(prefix="teste_cadari_auth_dialogs_")
 # wait_window por um no-op para a construção dos diálogos não travar.
 tk.Toplevel.wait_window = lambda self, *a, **k: None
 
-from auth.dialogs import DialogCriarUsuario, DialogLogin, DialogSenhaTemporariaGerada, DialogTrocarSenha
-from auth.usuarios import carregar_usuarios, criar_usuario, salvar_usuarios, PAPEL_ADMINISTRADOR, PAPEL_PROJETISTA
+from cadari_vizzo.interface.dialogos_conta import (
+    DialogCriarUsuario,
+    DialogLogin,
+    DialogSenhaTemporariaGerada,
+    DialogTrocarSenha,
+)
+from cadari_vizzo.auth.usuarios import (
+    carregar_usuarios,
+    criar_usuario,
+    salvar_usuarios,
+    PAPEL_ADMINISTRADOR,
+    PAPEL_PROJETISTA,
+)
 
 
 def _janela_raiz():
@@ -38,7 +47,7 @@ def test_login_bootstrap_cria_admin_e_expoe_a_senha_temporaria_uma_vez():
 
     dialogo = DialogLogin(raiz)
     assert dialogo.senha_bootstrap is not None, "primeiro uso deveria ter gerado uma senha de bootstrap"
-    from auth.usuarios import validar_senha
+    from cadari_vizzo.auth.usuarios import validar_senha
     assert validar_senha(dialogo.senha_bootstrap) == (True, None)
 
     usuarios_apos_bootstrap = carregar_usuarios()
@@ -106,12 +115,12 @@ def test_login_com_senha_temporaria_forca_troca_antes_de_liberar():
 
     # simula o usuário TROCANDO a senha no diálogo forçado que o login abre:
     # substitui DialogTrocarSenha por uma versão que já "troca" sozinha
-    import auth.dialogs as auth_dialogs
+    import cadari_vizzo.interface.dialogos_conta as auth_dialogs
     DialogTrocarSenhaOriginal = auth_dialogs.DialogTrocarSenha
 
     class _TrocaAutomatica:
         def __init__(self, parent, usuario, obrigatoria=False):
-            from auth.usuarios import trocar_senha
+            from cadari_vizzo.auth.usuarios import trocar_senha
             trocar_senha(usuario, "NovaSenha1!")
             self.trocou = True
 
@@ -124,7 +133,7 @@ def test_login_com_senha_temporaria_forca_troca_antes_de_liberar():
 
     usuarios_salvos = carregar_usuarios()
     assert usuarios_salvos[0]["deve_trocar_senha"] is False
-    from auth.usuarios import autenticar
+    from cadari_vizzo.auth.usuarios import autenticar
     assert autenticar(usuarios_salvos, "fulano", "NovaSenha1!") is not None
     raiz.destroy()
     print("OK login com senha temporária força a troca antes de liberar o acesso")
@@ -250,7 +259,7 @@ def test_login_abrir_criar_usuario_preenche_usuario_apos_criar():
     raiz = _janela_raiz()
 
     dialogo_login = DialogLogin(raiz)  # roda o bootstrap, mas não usamos a conta dele aqui
-    import auth.dialogs as auth_dialogs
+    import cadari_vizzo.interface.dialogos_conta as auth_dialogs
     DialogCriarUsuarioOriginal = auth_dialogs.DialogCriarUsuario
 
     class _CriarAutomatico:

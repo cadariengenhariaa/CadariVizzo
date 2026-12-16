@@ -3,9 +3,11 @@ disciplina (arquivo > pset > sistema > classe IFC > OUTRO)."""
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from clash.disciplinas import DISCIPLINA_DESCONHECIDA, disciplina_por_caminho, inferir_disciplina
+from cadari_vizzo.clash.disciplinas import (
+    DISCIPLINA_DESCONHECIDA,
+    disciplina_por_caminho,
+    inferir_disciplina,
+)
 from tests.fixtures_clash import (
     adicionar_elemento_prisma,
     adicionar_pset_disciplina,

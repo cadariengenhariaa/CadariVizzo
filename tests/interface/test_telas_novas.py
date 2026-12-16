@@ -9,23 +9,21 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-import config
+from cadari_vizzo import config
 
 config.DB_DIR = tempfile.mkdtemp(prefix="teste_cadari_telas_novas_")
 config.DB_FILE = os.path.join(config.DB_DIR, "db_issues.json")
 
-import utils
+from cadari_vizzo import utils
 
 utils.DB_DIR = config.DB_DIR
 utils.DB_FILE = config.DB_FILE
 utils.ANOTACOES_FILE = os.path.join(config.DB_DIR, "db_anotacoes_pdf.json")
 os.environ["CADARI_VIZZO_PREFS"] = os.path.join(config.DB_DIR, "preferencias.json")
 
-import app as app_module
-from app import AppCDE
-from consulta import ConsultaFrame
+import cadari_vizzo.interface.app as app_module
+from cadari_vizzo.interface.app import AppCDE
+from cadari_vizzo.interface.tela_consulta import ConsultaFrame
 
 ADMIN = {"nome_usuario": "admin", "email": "admin@a.com", "nome": "Ana Admin", "papel": "administrador",
          "setor": "Setor BIM", "ativo": True}
@@ -123,7 +121,7 @@ def test_visualizador_pdf_comentar_status_selo_exibir_e_baixar():
     from PIL import Image
 
     import tkinter as tk
-    from certificacao import status_certificacao
+    from cadari_vizzo.certificacao import status_certificacao
 
     pasta = config.DB_DIR
     pdf = os.path.join(pasta, "prancha_teste.pdf")
@@ -198,7 +196,7 @@ def test_visualizador_pdf_comentar_status_selo_exibir_e_baixar():
 
         # Baixar (sem diálogo de arquivo)
         destino = os.path.join(pasta, "prancha_teste_revisado.pdf")
-        import pdf_viewer
+        from cadari_vizzo.interface import pdf_viewer
         pdf_viewer.filedialog.asksaveasfilename = lambda **k: destino
         pdf_viewer.messagebox.showinfo = lambda *x, **k: None
         tela.exportar_pdf()
@@ -259,10 +257,12 @@ def test_tela_verificacao_lista_arquivos_da_pasta_vrf_e_abre_direto():
 
 
 def test_ajuda_e_suporte_abre_o_formulario_de_chamados():
-    import ui.shell as shell
+    import cadari_vizzo.interface.shell as shell
     abertos = []
     original_startfile, original_exists = shell.os.startfile, shell.os.path.exists
+    original_askyesno = shell.messagebox.askyesno
     shell.os.startfile = abertos.append
+    shell.messagebox.askyesno = lambda *a, **k: True  # confirma o "Abrir chamado"
     shell.os.path.exists = lambda caminho: caminho == config.CHAMADOS_EXE or original_exists(caminho)
     a = _preparar(ADMIN)
     try:
@@ -271,6 +271,7 @@ def test_ajuda_e_suporte_abre_o_formulario_de_chamados():
         assert config.CHAMADOS_EXE.endswith("Abertura de Chamados.exe")
     finally:
         shell.os.startfile, shell.os.path.exists = original_startfile, original_exists
+        shell.messagebox.askyesno = original_askyesno
         a.destroy()
     print("OK Ajuda e suporte abre o executável de abertura de chamados")
 

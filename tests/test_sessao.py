@@ -4,14 +4,17 @@ import sys
 import tempfile
 from datetime import datetime, timedelta
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-import config
+from cadari_vizzo import config
 
 config.DB_DIR = tempfile.mkdtemp(prefix="teste_cadari_sessao_")
 
-from auth import sessao
-from auth.usuarios import PAPEL_PROJETISTA, criar_usuario, resetar_para_senha_temporaria, trocar_senha
+from cadari_vizzo.auth import sessao
+from cadari_vizzo.auth.usuarios import (
+    PAPEL_PROJETISTA,
+    criar_usuario,
+    resetar_para_senha_temporaria,
+    trocar_senha,
+)
 
 
 def _usuarios():

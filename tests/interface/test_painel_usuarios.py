@@ -7,9 +7,7 @@ import sys
 import tempfile
 import tkinter as tk
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-import config
+from cadari_vizzo import config
 
 config.DB_DIR = tempfile.mkdtemp(prefix="teste_cadari_painel_usuarios_")
 
@@ -18,7 +16,7 @@ config.DB_DIR = tempfile.mkdtemp(prefix="teste_cadari_painel_usuarios_")
 # (mesma técnica já usada em test_auth_dialogs.py).
 tk.Toplevel.wait_window = lambda self, *a, **k: None
 
-from auth.painel_usuarios import _DialogTransferirProblemas
+from cadari_vizzo.interface.painel_usuarios import _DialogTransferirProblemas
 
 
 def _janela_raiz():
@@ -173,7 +171,7 @@ if __name__ == "__main__":
 
 
 def test_ordem_alfabetica_ignora_acentos_e_maiusculas():
-    from auth.painel_usuarios import PainelUsuarios
+    from cadari_vizzo.interface.painel_usuarios import PainelUsuarios
     usuarios = [{"nome_usuario": n, "nome": n} for n in ("bruno", "Ângela", "carla", "Ana")]
     nomes = [u["nome"] for u in sorted(usuarios, key=PainelUsuarios._chave_nome)]
     assert nomes == ["Ana", "Ângela", "bruno", "carla"]

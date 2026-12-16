@@ -5,12 +5,10 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import fitz
 from PIL import Image
 
-from certificacao import (
+from cadari_vizzo.certificacao import (
     ATIVO,
     REMOVIDO,
     SUBSTITUIDO,
@@ -27,7 +25,7 @@ from certificacao import (
     status_certificacao,
     tom_claro,
 )
-from pdf_exportacao import exportar_pdf_anotado
+from cadari_vizzo.pdf_exportacao import exportar_pdf_anotado
 
 PDF = "Z:/obra/prancha.pdf"
 

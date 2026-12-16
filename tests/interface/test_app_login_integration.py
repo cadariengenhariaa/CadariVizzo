@@ -14,20 +14,18 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-import config
+from cadari_vizzo import config
 
 config.DB_DIR = tempfile.mkdtemp(prefix="teste_cadari_app_login_")
 config.DB_FILE = os.path.join(config.DB_DIR, "db_issues.json")
 
-import utils
+from cadari_vizzo import utils
 
 utils.DB_DIR = config.DB_DIR
 utils.DB_FILE = config.DB_FILE
 
-import app as app_module
-from app import AppCDE
+import cadari_vizzo.interface.app as app_module
+from cadari_vizzo.interface.app import AppCDE
 
 AppCDE.carregar_obras = lambda self: None
 

@@ -7,11 +7,9 @@ from datetime import datetime, timedelta
 
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-import config
-import banco_json
-from auth.usuarios import bootstrap_admin_inicial
+from cadari_vizzo import config
+from cadari_vizzo import banco_json
+from cadari_vizzo.auth.usuarios import bootstrap_admin_inicial
 
 
 @pytest.fixture

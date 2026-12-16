@@ -7,14 +7,12 @@ import tempfile
 import zipfile
 import xml.etree.ElementTree as ET
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import openpyxl
 
-from clash.geometria import configuracoes_padrao
-from clash.motor import rodar_clash
-from clash.relatorio import bcf, json_export, pdf, xlsx
-from clash.relatorio.dados_relatorio import (
+from cadari_vizzo.clash.geometria import configuracoes_padrao
+from cadari_vizzo.clash.motor import rodar_clash
+from cadari_vizzo.clash.relatorio import bcf, json_export, pdf, xlsx
+from cadari_vizzo.clash.relatorio.dados_relatorio import (
     aplicar_filtros,
     clashes_ativos,
     matriz_disciplina_x_disciplina,

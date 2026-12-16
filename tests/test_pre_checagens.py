@@ -7,12 +7,10 @@ import sys
 import numpy as np
 import trimesh
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import ifcopenshell.api
 
-from clash.geometria import ElementoClash, extrair_elementos
-from clash.pre_checagens import (
+from cadari_vizzo.clash.geometria import ElementoClash, extrair_elementos
+from cadari_vizzo.clash.pre_checagens import (
     checar_desalinhamento,
     checar_elementos_sem_geometria,
     checar_elementos_sem_nivel,

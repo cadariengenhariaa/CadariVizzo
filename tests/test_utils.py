@@ -4,9 +4,7 @@ pelos testes de integração de outras telas)."""
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from utils import transferir_atribuicoes, transferir_issues_por_id
+from cadari_vizzo.utils import transferir_atribuicoes, transferir_issues_por_id
 
 
 def _issue(**kwargs):

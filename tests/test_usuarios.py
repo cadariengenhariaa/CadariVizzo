@@ -6,13 +6,11 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-import config
+from cadari_vizzo import config
 
 config.DB_DIR = tempfile.mkdtemp(prefix="teste_cadari_usuarios_")
 
-from auth.usuarios import (
+from cadari_vizzo.auth.usuarios import (
     PAPEL_ADMINISTRADOR,
     PAPEL_COORDENADOR,
     PAPEL_PROJETISTA,

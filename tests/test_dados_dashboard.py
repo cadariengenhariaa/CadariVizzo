@@ -3,9 +3,7 @@ sintéticas — sem Tkinter, sem disco, sem tocar no banco de produção."""
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from dashboard.dados_dashboard import (
+from cadari_vizzo.dashboard.dados_dashboard import (
     SEM_VALOR,
     aplicar_filtros,
     calcular_kpis,

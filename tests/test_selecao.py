@@ -4,9 +4,7 @@ por arquivo, e a regra de quais pares testar (um elemento em cada lado)."""
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from clash.selecao import SelecaoLado, agrupar_por_arquivo, par_deve_ser_testado
+from cadari_vizzo.clash.selecao import SelecaoLado, agrupar_por_arquivo, par_deve_ser_testado
 
 
 def _niveis_info_exemplo():
