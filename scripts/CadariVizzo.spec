@@ -1,20 +1,25 @@
 # -*- mode: python ; coding: utf-8 -*-
+import os
+
 from PyInstaller.utils.hooks import collect_data_files
 from PyInstaller.utils.hooks import collect_all
+
+# Este .spec fica em scripts\; os caminhos partem da raiz do repositório.
+RAIZ = os.path.dirname(os.path.abspath(SPECPATH))
 
 datas = []
 binaries = []
 hiddenimports = []
 datas += collect_data_files('openpyxl')
-datas += [('assets', 'assets')]
+datas += [(os.path.join(RAIZ, 'assets'), 'assets')]
 # Regras de clash (YAML) são um arquivo de dados do próprio projeto, não
 # de um pacote pip — collect_all() não o pega sozinho, então sem isso o
 # app abre, mas trava (silenciosamente, sem traceback visível numa build
 # --windowed) ao abrir o Visualizador IFC, porque a aba de Clash não
 # consegue carregar as regras (FileNotFoundError dentro de um callback
 # do Tkinter, que o Tkinter engole sem mostrar nada ao usuário).
-datas += [('clash/regras_clash.yaml', 'clash')]
-# dicionário português do corretor ortográfico (ui/corretor.py)
+datas += [(os.path.join(RAIZ, 'data', 'regras_clash.yaml'), 'data')]
+# dicionário português do corretor ortográfico (interface/corretor.py)
 datas += collect_data_files('spellchecker')
 tmp_ret = collect_all('vtkmodules')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
@@ -41,8 +46,8 @@ datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 
 a = Analysis(
-    ['main.py'],
-    pathex=[],
+    [os.path.join(RAIZ, 'src', 'cadari_vizzo', '__main__.py')],
+    pathex=[os.path.join(RAIZ, 'src')],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
@@ -82,7 +87,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['assets/icone_cadari_vizzo.ico'],
+    icon=[os.path.join(RAIZ, 'assets', 'icone_cadari_vizzo.ico')],
 )
 coll = COLLECT(
     exe,

@@ -1,14 +1,21 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Build de DIAGNÓSTICO (console=True, main_debug.py) — não distribuir.
+import os
+
+# Build de DIAGNÓSTICO (console=True, src/cadari_vizzo/diagnostico.py) — não distribuir.
 from PyInstaller.utils.hooks import collect_data_files
 from PyInstaller.utils.hooks import collect_all
+
+# Este .spec fica em scripts\; os caminhos partem da raiz do repositório.
+RAIZ = os.path.dirname(os.path.abspath(SPECPATH))
 
 datas = []
 binaries = []
 hiddenimports = []
 datas += collect_data_files('openpyxl')
-datas += [('assets', 'assets')]
-datas += [('clash/regras_clash.yaml', 'clash')]
+datas += [(os.path.join(RAIZ, 'assets'), 'assets')]
+datas += [(os.path.join(RAIZ, 'data', 'regras_clash.yaml'), 'data')]
+# dicionário português do corretor ortográfico (interface/corretor.py)
+datas += collect_data_files('spellchecker')
 tmp_ret = collect_all('vtkmodules')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 tmp_ret = collect_all('ifcopenshell')
@@ -34,8 +41,8 @@ datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 
 a = Analysis(
-    ['main_debug.py'],
-    pathex=[],
+    [os.path.join(RAIZ, 'src', 'cadari_vizzo', 'diagnostico.py')],
+    pathex=[os.path.join(RAIZ, 'src')],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
