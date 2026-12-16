@@ -46,7 +46,12 @@ Definido em `src/cadari_vizzo/dados/contrato.py` (versão do esquema: 1).
 | `db_clashes.json` | saida | objeto JSON | Resultados do Clash Detection por revisão |
 | `db_anotacoes_pdf.json` | saida | lista JSON | Desenhos, selos e marcações livres das pranchas |
 
-**Comentário** (item de `historico` de uma issue): `{"data": "dd/mm/aaaa hh:mm", "texto": ..., "autor": ...}`, com **até 500 caracteres** no texto. O limite vale na tela (contador "n/500" nas caixas de comentário) e no núcleo (`utils.registrar_comentario`). Comentários antigos maiores continuam como estão. A descrição da issue não tem limite.
+**Limites de texto** (`LIMITE_DESCRICAO` e `LIMITE_COMENTARIO` no contrato), combinados com o PM:
+
+- **Descrição** de um problema novo no visualizador de PDF: até 500 caracteres, com contador ([5]).
+- **Comentário** (item de `historico` de uma issue, `{"data": "dd/mm/aaaa hh:mm", "texto": ..., "autor": ...}`): até 500 caracteres, com contador "n/500" nas caixas de comentário e validação no núcleo (`utils.registrar_comentario`) ([15]).
+
+Textos antigos maiores continuam como estão.
 
 A versão do esquema só sobe quando um arquivo muda de forma incompatível (campo renomeado, removido ou com outro tipo). Campo novo e opcional não muda a versão.
 

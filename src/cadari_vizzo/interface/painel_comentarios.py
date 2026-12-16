@@ -54,12 +54,11 @@ from cadari_vizzo.interface.componentes import (
     rotulo,
     separador,
 )
-from cadari_vizzo.dados.contrato import LIMITE_COMENTARIO, ComentarioInvalido
+from cadari_vizzo.dados.contrato import LIMITE_COMENTARIO, LIMITE_DESCRICAO, ComentarioInvalido
 from cadari_vizzo.interface.limite_texto import limitar_texto
 from cadari_vizzo.utils import atualizar_data_modificacao, registrar_comentario
 
 LARGURA_PAINEL = 400
-LIMITE_DESCRICAO = 500  # caracteres da descrição de um problema novo
 MANTER_STATUS = "Manter status"
 ESCOPOS = {"documento": "Todos os comentários", "pagina": "Só desta página",
            "abertos": "Em aberto", "fechados": "Fechados", "meus": "Atribuídos a mim"}

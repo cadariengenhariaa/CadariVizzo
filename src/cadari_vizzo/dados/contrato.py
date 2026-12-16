@@ -12,8 +12,9 @@ from dataclasses import dataclass
 # removido ou com outro tipo). Campo novo e opcional não muda a versão.
 VERSAO_ESQUEMA = 1
 
-# Limite de caracteres de um comentário (histórico de uma issue),
-# combinado com o PM em 2026-12-16. A descrição da issue não tem limite.
+# Limites de caracteres combinados com o PM em 2026-12-16: a descrição de um
+# problema novo ([5]) e cada comentário do histórico de uma issue ([15]).
+LIMITE_DESCRICAO = 500
 LIMITE_COMENTARIO = 500
 
 

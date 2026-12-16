@@ -10,7 +10,8 @@ def test_arquivos_do_banco_ficam_em_saida_e_config_em_entrada():
                                             "db_anotacoes_pdf.json"}
 
 
-def test_limite_de_comentario_e_500():
+def test_limites_de_descricao_e_comentario_sao_500():
+    assert contrato.LIMITE_DESCRICAO == 500
     assert contrato.LIMITE_COMENTARIO == 500
 
 

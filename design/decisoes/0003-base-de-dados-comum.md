@@ -34,5 +34,5 @@ O Chamados já tinha definido o caminho que serve para todos (decisões 0002 e 0
 ## Consequências
 - Vizzo 2.0.0: a pasta de dados muda. A migração é feita uma vez, por `scripts\migrar_dados.bat`, na hora de distribuir a versão. A pasta antiga é desativada (arquivos `.migrado`) para nenhum executável antigo gravar no lugar errado; todos precisam do executável novo.
 - Quem roda o Vizzo pelo código cai em Testes (`Vizzo_Testes`), que precisa ser criado com `scripts\atualizar_testes.bat`.
-- Comentários das issues limitados a 500 caracteres pelo contrato (combinado com o PM).
+- Descrição ([5]) e comentários das issues limitados a 500 caracteres, os dois pelo contrato (combinado com o PM).
 - Syncro, Gerador e Formatador seguem a mesma estrutura quando forem mexidos; não muda nada neles agora.
