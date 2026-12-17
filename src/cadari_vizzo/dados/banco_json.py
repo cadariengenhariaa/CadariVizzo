@@ -21,13 +21,21 @@ Os caminhos são lidos de `config` em tempo de CHAMADA, para os testes
 import glob
 import json
 import os
+import random
 import shutil
+import time
+import uuid
 from datetime import datetime, timedelta
 
 from cadari_vizzo import config
 
 INTERVALO_BACKUP = timedelta(minutes=10)
 MAX_BACKUPS = 50  # por arquivo
+
+# Arquivo ocupado por outro Vizzo: até ~15 s de novas tentativas.
+TENTATIVAS = 20
+ESPERA_INICIAL = 0.05  # segundos; dobra a cada tentativa
+ESPERA_MAXIMA = 1.0
 
 
 class BancoIndisponivel(Exception):
@@ -77,7 +85,7 @@ def fazer_backup(caminho, agora=None):
     os.makedirs(pasta_backup(), exist_ok=True)
     base = os.path.splitext(os.path.basename(caminho))[0]
     destino = os.path.join(pasta_backup(), f"{base}_{agora:%Y%m%d_%H%M%S}.json")
-    shutil.copy2(caminho, destino)
+    _com_tentativas(lambda: shutil.copy2(caminho, destino))
     os.utime(destino)  # mtime = momento do backup (copy2 copia o do original)
     for antigo in _backups_de(caminho)[:-MAX_BACKUPS]:
         try:
@@ -87,23 +95,55 @@ def fazer_backup(caminho, agora=None):
     return destino
 
 
+def _com_tentativas(acao, tentativas=None, espera=None):
+    """Executa `acao()` repetindo enquanto o Windows recusar com
+    `PermissionError` (WinError 5/32). Na rede isso acontece quando outro
+    Vizzo está com o arquivo aberto no mesmo instante; dura milissegundos.
+    Esgotadas as tentativas, a última exceção sobe."""
+    tentativas = TENTATIVAS if tentativas is None else tentativas
+    espera = ESPERA_INICIAL if espera is None else espera
+    for n in range(tentativas):
+        try:
+            return acao()
+        except PermissionError:
+            if n == tentativas - 1:
+                raise
+            time.sleep(min(espera * (2 ** n), ESPERA_MAXIMA) + random.uniform(0, espera))
+
+
 def ler(caminho, padrao=None):
-    """Conteúdo do JSON, ou `padrao` (lista vazia) se o arquivo não existir."""
+    """Conteúdo do JSON, ou `padrao` (lista vazia) se o arquivo não existir.
+    Lê tudo de uma vez e fecha logo, para segurar o arquivo o mínimo
+    possível (um arquivo aberto impede outro Vizzo de trocá-lo)."""
     if not os.path.exists(caminho):
         return [] if padrao is None else padrao
-    with open(caminho, "r", encoding="utf-8") as f:
-        return json.load(f)
+
+    def _ler():
+        with open(caminho, "rb") as f:
+            return f.read()
+    return json.loads(_com_tentativas(_ler).decode("utf-8"))
 
 
 def gravar(caminho, dados, indent=4):
-    """Grava `dados` com as três proteções descritas no topo do módulo."""
+    """Grava `dados` com as três proteções descritas no topo do módulo.
+
+    O `.tmp` tem nome único por gravação, para dois usuários salvando ao
+    mesmo tempo não disputarem o mesmo arquivo, e a troca tenta de novo
+    enquanto outro Vizzo estiver lendo o arquivo."""
     pasta = os.path.dirname(caminho)
     if os.path.normcase(os.path.abspath(pasta)) == os.path.normcase(os.path.abspath(config.DB_DIR)):
         garantir_acesso()
     elif not os.path.isdir(pasta):
         os.makedirs(pasta, exist_ok=True)  # caminho explícito (ex.: testes, CLI)
     fazer_backup(caminho)
-    temporario = caminho + ".tmp"
-    with open(temporario, "w", encoding="utf-8") as f:
-        json.dump(dados, f, ensure_ascii=False, indent=indent)
-    os.replace(temporario, caminho)
+    temporario = f"{caminho}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp"
+    try:
+        with open(temporario, "w", encoding="utf-8") as f:
+            json.dump(dados, f, ensure_ascii=False, indent=indent)
+        _com_tentativas(lambda: os.replace(temporario, caminho))
+    except BaseException:
+        try:
+            os.remove(temporario)
+        except OSError:
+            pass
+        raise
