@@ -1,8 +1,9 @@
+"""Testes de cadari_vizzo.instancia_unica (uma janela do app por usuário)."""
 import sys
 
 import pytest
 
-import instancia_unica
+from cadari_vizzo import instancia_unica
 
 
 def test_fora_do_windows_nunca_bloqueia(monkeypatch):

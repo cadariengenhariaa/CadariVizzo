@@ -4,12 +4,10 @@ positivo de furo previsto (que deve ser excluído, não reportado)."""
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import ifcopenshell.util.element
 
-from clash.motor import rodar_clash
-from clash.selecao import SelecaoLado
+from cadari_vizzo.clash.motor import rodar_clash
+from cadari_vizzo.clash.selecao import SelecaoLado
 from tests.fixtures_clash import (
     adicionar_elemento_prisma,
     carregar_regras_teste,

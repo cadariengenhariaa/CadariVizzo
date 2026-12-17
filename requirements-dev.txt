@@ -1,0 +1,5 @@
+# Dependências de desenvolvimento: testes, cobertura e geração do executável
+-r requirements.txt
+coverage==7.18.0
+pyinstaller==6.22.3
+pytest==9.2.0

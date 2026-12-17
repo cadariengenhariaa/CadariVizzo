@@ -3,9 +3,7 @@ agrupamento por pavimento/disciplina."""
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from clash.agrupamento import chave_agrupamento, id_estavel
+from cadari_vizzo.clash.agrupamento import chave_agrupamento, id_estavel
 
 
 def test_id_estavel_independe_da_ordem_dos_guids():

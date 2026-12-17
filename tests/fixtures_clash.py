@@ -6,14 +6,14 @@ import os
 import ifcopenshell
 import ifcopenshell.api
 
-from clash.config_regras import carregar_regras
+from cadari_vizzo.clash.config_regras import carregar_regras
 
 _CAMINHO_REGRAS_TESTE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "regras_teste.yaml")
 
 
 def carregar_regras_teste():
     """Regras congeladas para os testes (cópia da Fase 1, com todos os
-    pares da matriz em testar:true) — NUNCA o `clash/regras_clash.yaml`
+    pares da matriz em testar:true) — NUNCA o `data/regras_clash.yaml`
     real, que é editado pela tela do app e pode ter qualquer coisa
     desligada a qualquer momento (ex.: o usuário clicando "Desmarcar
     todos"). Usar `carregar_regras()` direto nos testes os deixaria

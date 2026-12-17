@@ -1,17 +1,14 @@
 """Utilitário manual (não é um teste pytest) para gerar exemplos reais
 de relatório (PDF, XLSX, BCF, JSON) a partir dos cenários sintéticos de
 teste — entregável pedido: "Exemplo de relatório gerado a partir dos
-modelos de teste". Rode com `python tests/gerar_exemplos.py` a partir da
-raiz do projeto. A saída vai para `exemplos_relatorio/` (gitignored —
+modelos de teste". Rode a partir da raiz do projeto, com src no
+PYTHONPATH: `set PYTHONPATH=src` e `python -m tests.gerar_exemplos`. A saída vai para `exemplos_relatorio/` (gitignored —
 são exemplos gerados, não arquivos versionados)."""
 import os
-import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from clash.geometria import configuracoes_padrao
-from clash.motor import rodar_clash
-from clash.relatorio import bcf, json_export, pdf, xlsx
+from cadari_vizzo.clash.geometria import configuracoes_padrao
+from cadari_vizzo.clash.motor import rodar_clash
+from cadari_vizzo.clash.relatorio import bcf, json_export, pdf, xlsx
 from tests.fixtures_clash import cenario_duplicado, cenario_folga_insuficiente, cenario_furo_previsto, cenario_hard_clash
 from tests.fixtures_clash import carregar_regras_teste as carregar_regras
 
@@ -38,7 +35,7 @@ def main():
     metadados = {
         "Projeto": "Exemplo — modelos sintéticos de teste",
         "Arquivos analisados": ", ".join(arquivos_ifc.keys()),
-        "Regras": "clash/regras_clash.yaml (padrão)",
+        "Regras": "data/regras_clash.yaml (padrão)",
     }
 
     print(f"{resultado['n_elementos']} elementos, {resultado['n_pares_candidatos']} pares candidatos, "

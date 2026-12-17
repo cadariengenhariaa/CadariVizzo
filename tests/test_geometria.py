@@ -5,9 +5,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from clash.geometria import extrair_elementos
+from cadari_vizzo.clash.geometria import extrair_elementos
 from tests.fixtures_clash import adicionar_elemento_prisma, carregar_regras_teste, criar_ifc_base
 
 

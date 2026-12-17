@@ -5,18 +5,16 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-import config
+from cadari_vizzo import config
 
 config.DB_DIR = tempfile.mkdtemp(prefix="teste_cadari_clash_")
 config.DB_FILE = os.path.join(config.DB_DIR, "db_issues.json")
 
 import ifcopenshell.api
 
-from clash import armazenamento
-from clash.motor import rodar_clash
-from clash.rastreamento import mesclar_com_historico
+from cadari_vizzo.clash import armazenamento
+from cadari_vizzo.clash.motor import rodar_clash
+from cadari_vizzo.clash.rastreamento import mesclar_com_historico
 from tests.fixtures_clash import adicionar_elemento_prisma
 from tests.fixtures_clash import carregar_regras_teste as carregar_regras
 from tests.fixtures_clash import criar_ifc_base

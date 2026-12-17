@@ -4,9 +4,7 @@ import os
 import sys
 from datetime import datetime
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from dashboard.dados_painel import (
+from cadari_vizzo.dashboard.dados_painel import (
     SITUACAO_ANALISE,
     SITUACAO_CERTIFICADO,
     SITUACAO_PAUSADO,

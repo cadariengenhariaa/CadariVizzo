@@ -5,10 +5,8 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from clash.indice_espacial import pares_candidatos
-from clash.selecao import SelecaoLado
+from cadari_vizzo.clash.indice_espacial import pares_candidatos
+from cadari_vizzo.clash.selecao import SelecaoLado
 from tests.fixtures_clash import carregar_regras_teste as carregar_regras
 
 
