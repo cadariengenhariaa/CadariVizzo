@@ -29,6 +29,7 @@ from cadari_vizzo.config import (
     LOGO_VIZZO_LOGIN,
     NOME_USUARIO_ADMIN_INICIAL,
     SETOR_BIM,
+    VERSAO,
 )
 from cadari_vizzo.interface.tema import TEMA
 
@@ -397,6 +398,8 @@ class DialogLogin(_TelaVidro):
                           cor=(10, 40, 56, 255), cor_hover=(24, 64, 84, 255),
                           cor_texto="#ffffff", fonte=(_FONTE, 11),
                           comando=self._abrir_criar_usuario, borda=(205, 215, 220, 255))
+        c.create_text(x0 + lc // 2, y0 + 536, text=f"Versão {VERSAO}", fill="#C9D6DC",
+                      font=(_FONTE, 8), anchor="center", tags=("versao",))
 
     def _desenhar_lembrar(self):
         if not hasattr(self, "_pos_lembrar"):
