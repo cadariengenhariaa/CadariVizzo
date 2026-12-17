@@ -41,6 +41,7 @@ from cadari_vizzo.interface.componentes import (
     texto_sobre,
 )
 from cadari_vizzo.interface.atalhos import Dica, em_campo_de_texto, instalar_atalhos
+from cadari_vizzo.interface.tela_cheia import alternar_tela_cheia, esta_em_tela_cheia
 from cadari_vizzo.interface.painel_comentarios import (
     LARGURA_PAINEL,
     PainelComentarios,
@@ -583,7 +584,20 @@ class PDFViewerFrame(tk.Frame):
             if self.painel:
                 self.painel._atualizar_dica()
         self._atualizar_barra_propriedades(tool_name)
+        if tool_name == "pin":
+            self._abrir_painel_problemas()
         self.canvas.focus_set()
+
+    def _abrir_painel_problemas(self):
+        """Quem escolhe Comentar vai escrever um problema: o painel aparece
+        (se estava escondido) já na seção Problemas, saindo de Certificação
+        ou de Comentários — sem troca manual."""
+        if not self.painel:
+            return
+        if not self.painel_visivel and not self.modo_leitura:
+            self.alternar_painel()
+        self.painel.mostrar_aba("comentarios")
+        self.painel.abrir_secao("problemas")
 
     def _cancelar_modo(self):
         """Esc: fora de "Selecionar" — qualquer ferramenta, comentário em
@@ -604,7 +618,7 @@ class PDFViewerFrame(tk.Frame):
         if self.modo_leitura:
             self.alternar_modo_leitura()
             return
-        if self.winfo_toplevel().attributes("-fullscreen"):
+        if esta_em_tela_cheia(self.winfo_toplevel()):
             self.alternar_tela_cheia()
 
     # ---------- quadro de atalhos ("?") ----------
@@ -729,7 +743,7 @@ class PDFViewerFrame(tk.Frame):
         menu.add_separator()
         menu.add_command(label=("✓  " if self.modo_leitura else "     ") + "Modo de leitura    L",
                          command=self.alternar_modo_leitura)
-        tela_cheia = self.winfo_toplevel().attributes("-fullscreen")
+        tela_cheia = esta_em_tela_cheia(self.winfo_toplevel())
         menu.add_command(label=("✓  " if tela_cheia else "     ") + "Modo de tela cheia    F11",
                          command=self.alternar_tela_cheia)
         b = self.btn_exibir
@@ -839,8 +853,7 @@ class PDFViewerFrame(tk.Frame):
         self.after(50, self._atualizar_regiao)
 
     def alternar_tela_cheia(self):
-        janela = self.winfo_toplevel()
-        janela.attributes("-fullscreen", not janela.attributes("-fullscreen"))
+        alternar_tela_cheia(self.winfo_toplevel())  # no monitor onde o Vizzo está (não no principal)
         self.after(100, self._atualizar_regiao)
 
     def iniciar_colocacao_selo(self, caminho):
