@@ -17,7 +17,18 @@ from cadari_vizzo.auth import sessao
 from cadari_vizzo.interface.dialogos_conta import DialogLogin, DialogTrocarSenha
 from cadari_vizzo.interface.painel_usuarios import PainelUsuarios
 from cadari_vizzo.auth.usuarios import carregar_usuarios, salvar_usuarios
-from cadari_vizzo.config import AMBIENTE, ICONE_VIZZO_ICO, ICONE_VIZZO_PNG, OBRAS_FILE, PROJETOS_DIR, VERSAO
+from cadari_vizzo.config import (
+    AMBIENTE,
+    ICONE_VIZZO_ICO,
+    ICONE_VIZZO_PNG,
+    INSTALADOR,
+    OBRAS_FILE,
+    PROJETOS_DIR,
+    VERSAO,
+    versao_minima,
+)
+from cadari_vizzo.interface.aviso_versao import avisar_desatualizado
+from cadari_vizzo.versao import desatualizada
 from cadari_vizzo.dados.obras import ErroCadastroObras, ler_cadastro_obras
 from cadari_vizzo.interface.tema import MODOS_TEMA, TEMA
 from cadari_vizzo.interface.tela_consulta import ConsultaFrame
@@ -37,6 +48,8 @@ from cadari_vizzo.interface.tela_verificacao import TelaVerificacao
 from cadari_vizzo.utils import carregar_banco_dados as _carregar_banco_dados
 from cadari_vizzo.utils import definir_avisos
 from cadari_vizzo.utils import salvar_banco_dados as _salvar_banco_dados
+
+INTERVALO_VERSAO_MS = 10 * 60 * 1000  # [16] de quanto em quanto tempo confere a versão mínima
 
 # Avisos do núcleo (banco na rede fora do ar) aparecem como caixa de diálogo.
 definir_avisos(aviso=messagebox.showwarning, erro=messagebox.showerror)
@@ -97,8 +110,20 @@ class AppCDE(tk.Tk):
         self.carregar_obras()
         self._montar_shell()
         self.abrir_tela_home()
+        self.after(INTERVALO_VERSAO_MS, self._conferir_versao)
         # obra/disciplina/projetista agora são escolhidos ao INICIAR uma
         # verificação (tela "Verificações"), não num pop-up logo após o login
+
+    def _conferir_versao(self):
+        """[16] Se uma versão mais nova passou a ser exigida com o app aberto,
+        avisa e fecha (cada ação já foi gravada na hora). Senão, confere de novo
+        daqui a INTERVALO_VERSAO_MS."""
+        minima = versao_minima()
+        if desatualizada(VERSAO, minima):
+            avisar_desatualizado(VERSAO, minima, INSTALADOR, parent=self)
+            self.destroy()
+            return
+        self.after(INTERVALO_VERSAO_MS, self._conferir_versao)
 
     # ==========================================
     # MOLDURA (barra lateral + barra superior + conteúdo)

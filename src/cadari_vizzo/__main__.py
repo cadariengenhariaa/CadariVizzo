@@ -7,8 +7,10 @@ import logging
 import sys
 
 from cadari_vizzo import __version__
+from cadari_vizzo import config
 from cadari_vizzo.config import NOME_AMBIENTE, PASTA_DADOS, configurar_log
 from cadari_vizzo.instancia_unica import garantir_instancia_unica
+from cadari_vizzo.versao import desatualizada
 
 
 def main(instancia_unica: bool = True) -> int:
@@ -19,6 +21,13 @@ def main(instancia_unica: bool = True) -> int:
                  __version__, NOME_AMBIENTE, PASTA_DADOS, arquivo_log)
     if instancia_unica and not garantir_instancia_unica():
         return 0
+    minima = config.versao_minima()
+    if desatualizada(__version__, minima):
+        logging.warning("Versão %s abaixo da mínima %s: abertura bloqueada.", __version__, minima)
+        from cadari_vizzo.interface.aviso_versao import avisar_desatualizado
+
+        avisar_desatualizado(__version__, minima, config.INSTALADOR)
+        return 2
 
     from cadari_vizzo.interface.app import AppCDE
 
