@@ -38,6 +38,8 @@ Arquivo opcional em `entrada\config.json`. Cada chave troca um endereço sem pre
 | `executavel_chamados` | Formulário de chamados aberto em "Ajuda e suporte" | `Z:\Biblioteca\Padronização\Cadari\Executaveis\Abertura de Chamados.exe` |
 | `email_admin_inicial` | E-mail da conta de administrador criada no primeiro uso | `ti@cadariengenharia.com.br` |
 | `usuario_admin_inicial` | Login dessa conta | `Bruno` |
+| `instalador` | Instalador mostrado quando o Vizzo aberto está desatualizado | `Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo\CadariVizzo_Setup.exe` |
+| `versao_minima` | Versões mais antigas não abrem ([16]); gravada por `scripts\exigir_versao.bat` | vazio (sem trava) |
 
 O `config.json` real nunca vai para o GitHub (está no `.gitignore`).
 

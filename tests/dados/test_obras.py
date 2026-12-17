@@ -41,3 +41,14 @@ def test_le_a_planilha_a_partir_da_linha_7():
 def test_arquivo_ausente_levanta_erro_com_o_caminho():
     with pytest.raises(ErroCadastroObras, match="nao_existe.xlsm"):
         ler_cadastro_obras(os.path.join(tempfile.mkdtemp(), "nao_existe.xlsm"))
+
+
+def test_planilha_fica_livre_depois_da_leitura():
+    """Depois de ler, o arquivo pode ser renomeado (no Windows, um arquivo
+    aberto não pode): a planilha da rede não fica presa pelo Vizzo."""
+    livro = Workbook()
+    livro.active["B7"] = "CA-1"
+    caminho = os.path.join(tempfile.mkdtemp(), "obras.xlsm")
+    livro.save(caminho)
+    ler_cadastro_obras(caminho)
+    os.rename(caminho, caminho + ".renomeado")

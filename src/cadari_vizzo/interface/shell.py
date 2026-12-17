@@ -9,7 +9,7 @@ from tkinter import messagebox
 from PIL import Image, ImageDraw, ImageTk
 
 from cadari_vizzo.auth.usuarios import NOMES_PAPEIS, eh_administrador
-from cadari_vizzo.config import CHAMADOS_EXE, ICONE_VIZZO_PNG
+from cadari_vizzo.config import CHAMADOS_EXE, ICONE_VIZZO_PNG, VERSAO
 from cadari_vizzo.interface.tema import TEMA
 from cadari_vizzo.dashboard.dados_painel import issues_pendentes_de
 from cadari_vizzo.interface.componentes import (
@@ -187,6 +187,11 @@ class BarraLateral(Cartao):
         rodape.pack(side=tk.BOTTOM, fill=tk.X)
         ItemNavegacao(rodape, "Ajuda e suporte", Icone.AJUDA, self._ajuda,
                       recolhido=self.recolhida, largura=largura_item).pack(anchor="w")
+        # versão à vista ([16]): o print de um chamado já mostra qual Vizzo a pessoa usa
+        self.lbl_versao = tk.Label(rodape, text=f"v{VERSAO}" if self.recolhida else f"Cadari Vizzo v{VERSAO}",
+                                   bg=bg, fg=TEMA["texto_fraco"], font=fonte(8))
+        self.lbl_versao.pack(anchor="center" if self.recolhida else "w", padx=(0 if self.recolhida else 8, 0),
+                             pady=(4, 0))
 
     def _submenu_dashboard(self, c, sub_ativo, largura):
         sub = tk.Frame(c, bg=self.cor)

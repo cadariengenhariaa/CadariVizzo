@@ -9,11 +9,10 @@ Mostrar ao usuário qual versão ele está usando.
 - Instalador recebe a versão do `scripts\gerar_executavel.bat`; `.zip` sai como `CadariVizzo-vX.Y.Z.zip`.
 - Primeira linha do log de cada dia: `Cadari Vizzo X.Y.Z iniciado`.
 
-## Falta (proposta)
-1. Texto discreto `v2.0.0` no rodapé da barra lateral (`interface/shell.py`, `BarraLateral`), com `config.VERSAO`.
-2. Mesmo texto no canto da tela de login (`interface/dialogos_conta.py`, `DialogLogin`), para o print de chamado já mostrar a versão.
-3. Opcional: aviso "há uma versão nova" comparando `__version__` com um `versao.txt` na pasta do instalador na rede.
+## Resolvido na 2.1.0
+- Versão visível no rodapé da barra lateral (`interface/shell.py`) e no cartão de login (`interface/dialogos_conta.py`).
+- **Trava de versão desatualizada:** `versao_minima` no `entrada\config.json` da Produção (`scripts\exigir_versao.bat`). Na abertura (`__main__.py`) e a cada 10 minutos com o app aberto (`AppCDE._conferir_versao`), um Vizzo mais antigo mostra a versão exigida e o caminho do instalador e fecha. Regra em `cadari_vizzo/versao.py`; aviso em `interface/aviso_versao.py`.
+- Executáveis anteriores à 2.1.0 não têm a trava: eles param porque a migração bloqueia as pastas antigas (ver docs/base_de_dados.md).
 
-## Como testar
-- `tests/test_config.py` já confere que a versão segue `X.Y.Z`.
-- Teste de interface: montar `BarraLateral` e procurar um rótulo com `config.VERSAO`.
+## Como foi testado
+`tests/test_versao.py` (comparação de versões, config relido, abertura bloqueada e liberada) e `tests/interface/test_versao_na_tela.py` (versão na barra lateral e no título, app aberto fecha quando a mínima sobe).

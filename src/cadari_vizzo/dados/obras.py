@@ -54,7 +54,9 @@ def ler_cadastro_obras(caminho: str) -> CadastroObras:
         raise ErroCadastroObras(f"Não foi possível encontrar:\n{caminho}\n\n"
                                 "Verifique a conexão com a rede (unidade Z:).")
     try:
-        livro = load_workbook(caminho, data_only=True, read_only=True, keep_vba=True)
+        # Sem keep_vba: só leitura; com ele o openpyxl deixa o .xlsm aberto até o
+        # coletor de lixo passar, segurando a planilha na rede.
+        livro = load_workbook(caminho, data_only=True, read_only=True)
         try:
             planilha = livro.active
             return ler_linhas(planilha.iter_rows(min_row=LINHA_INICIAL, min_col=2, max_col=8,

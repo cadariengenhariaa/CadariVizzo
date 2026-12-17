@@ -53,8 +53,13 @@ AMBIENTES = {
     "producao": {"nome": "Produção", "pasta_dados": os.path.join(PASTA_BASE_COMUM, "Vizzo")},
     "testes": {"nome": "Testes", "pasta_dados": os.path.join(PASTA_BASE_COMUM, "Vizzo_Testes")},
 }
-# Onde o banco ficava até a versão 1.x; usado só pela migração (dados/migracao.py).
-PASTA_DADOS_ANTIGA = r"Z:\Desenvolvimento\Projetos\Vizzo\banco"
+# Onde o banco ficava antes da base comum, em ordem de prioridade para a
+# migração (dados/migracao.py): a versão de outubro gravava no Temporario e,
+# da [2] em diante, em Projetos\Vizzo\banco.
+PASTAS_DADOS_ANTIGAS = {
+    "temporario": r"Z:\Temporario\João Gabriel\Checklist de projetos issues",
+    "projetos": r"Z:\Desenvolvimento\Projetos\Vizzo\banco",
+}
 
 
 def _ambiente() -> str:
@@ -90,6 +95,10 @@ _PADROES = {
     "pasta_selos": r"Z:\Biblioteca\Padronização\Cadari\SELOS",
     # "Ajuda e suporte" (barra lateral) abre o formulário de abertura de chamados
     "executavel_chamados": r"Z:\Biblioteca\Padronização\Cadari\Executaveis\Abertura de Chamados.exe",
+    # instalador da versão atual, mostrado quando o Vizzo aberto está desatualizado
+    "instalador": r"Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo\CadariVizzo_Setup.exe",
+    # versão mínima: versões mais antigas não abrem ([16]); vazio = sem trava
+    "versao_minima": "",
     # bootstrap: conta que vira administradora no 1º uso do app
     "email_admin_inicial": "ti@cadariengenharia.com.br",
     "usuario_admin_inicial": "Bruno",
@@ -115,6 +124,13 @@ SELOS_DIR = _CONFIG["pasta_selos"]
 CHAMADOS_EXE = _CONFIG["executavel_chamados"]
 EMAIL_ADMIN_INICIAL = _CONFIG["email_admin_inicial"]
 NOME_USUARIO_ADMIN_INICIAL = _CONFIG["usuario_admin_inicial"]
+INSTALADOR = _CONFIG["instalador"]
+
+
+def versao_minima() -> str:
+    """Versão mínima exigida, relida do config.json a cada chamada (para pegar
+    uma exigência nova sem reabrir o programa). Vazio = sem trava."""
+    return str(carregar_config().get("versao_minima") or _PADROES["versao_minima"]).strip()
 
 # --- IDENTIDADE VISUAL (em assets/, vai junto no executável) ---
 ICONE_VIZZO_PNG = recurso("icone_cadari_vizzo.png")

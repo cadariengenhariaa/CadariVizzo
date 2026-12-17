@@ -1,8 +1,11 @@
 @echo off
 chcp 65001 >nul
-rem Migra o banco do Vizzo para a base comum (uma vez, ao distribuir a 2.0.0):
-rem   Z:\Desenvolvimento\Projetos\Vizzo\banco  ->  Z:\Desenvolvimento\Dados\Vizzo
-rem Copia o banco e desativa a pasta antiga (arquivos viram .migrado).
+rem Migra o banco do Vizzo para a base comum, uma vez, com TODOS fora do Vizzo:
+rem   Z:\Temporario\Joao Gabriel\Checklist de projetos issues  (versao de outubro)
+rem   Z:\Desenvolvimento\Projetos\Vizzo\banco                  (versao [2] em diante)
+rem     ->  Z:\Desenvolvimento\Dados\Vizzo
+rem Une os dois bancos, guarda os originais, bloqueia as pastas antigas e grava a
+rem versao minima. Se alguem estiver com o Vizzo aberto, nada e alterado.
 rem Pede confirmacao antes de mexer em qualquer arquivo.
 setlocal
 cd /d "%~dp0.."

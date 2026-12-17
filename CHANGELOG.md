@@ -4,7 +4,19 @@ Formato: a versão mais nova primeiro. Cada versão distribuída tem uma entrada
 
 Seções usadas em cada versão, só as que tiverem conteúdo: Adicionado, Alterado, Corrigido, Removido.
 
-## 2.0.0 (2026-12-16)
+## 2.1.0 (2026-12-17)
+
+Atividade [16] Ajustar versionamento do programa, e migração da [15] completada depois da comparação dos bancos em produção.
+
+### Adicionado
+- [16] Versão desatualizada não abre: `versao_minima` no `entrada\config.json` (`scripts\exigir_versao.bat`); o Vizzo mostra a versão exigida e o caminho do instalador. Com o app aberto, confere a cada 10 minutos.
+- [16] Versão à vista na barra lateral e no login.
+- [15] A migração une os dois bancos que estavam em uso (`Z:\Temporario\João Gabriel\Checklist de projetos issues` e `Z:\Desenvolvimento\Projetos\Vizzo\banco`) sem perder issues, comentários, anotações nem usuários, e bloqueia as pastas antigas para executáveis antigos não gravarem nelas.
+
+### Corrigido
+- O cadastro de obras deixava a `RELAÇÃO DE PROJETOS.xlsm` aberta até o coletor de lixo do Python passar.
+
+## 2.0.0 (2026-12-16, não distribuída)
 
 Atividades [15] Base de Dados x programas internos e [5] Aumentar a caixa de digitação.
 
