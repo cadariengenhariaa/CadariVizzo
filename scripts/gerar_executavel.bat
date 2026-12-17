@@ -27,7 +27,9 @@ if errorlevel 1 goto falhou
 powershell -NoProfile -Command "Compress-Archive -Path 'dist\CadariVizzo' -DestinationPath 'dist\CadariVizzo-v%VERSAO%.zip' -Force"
 if errorlevel 1 exit /b 1
 
+rem Inno Setup instalado para todos (Program Files) ou so para o usuario (winget --scope user).
 set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
+if not exist "%ISCC%" set "ISCC=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
 if exist "%ISCC%" (
     "%ISCC%" /Q /DMyAppVersion=%VERSAO% scripts\instalador.iss
     if errorlevel 1 goto falhou

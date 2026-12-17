@@ -36,6 +36,12 @@ Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortugue
 [Tasks]
 Name: "desktopicon"; Description: "Criar atalho na Área de Trabalho"; GroupDescription: "Atalhos adicionais:"
 
+[InstallDelete]
+; Atualização: apaga as bibliotecas da versão anterior antes de copiar as novas.
+; Sem isso sobram arquivos de outra versão do Python em _internal (a 1.0.0 era
+; Python 3.12) e o programa novo não abre (python312.dll conflicts...).
+Type: filesandordirs; Name: "{app}\_internal"
+
 [Files]
 Source: "dist\CadariVizzo\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
