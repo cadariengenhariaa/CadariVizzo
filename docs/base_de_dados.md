@@ -72,14 +72,44 @@ Todo arquivo de `saida\` é gravado por `dados/banco_json.py`:
 3. Gravação atômica: escreve um `.tmp` e troca, para nunca deixar o arquivo pela metade.
 4. Issues são mescladas com o que está na rede antes de gravar (`utils.mesclar_issues`), porque várias pessoas gravam o mesmo arquivo.
 
-## Migração para a 2.0.0
+## Versão mínima ([16])
 
-Até a 1.x o banco ficava em `Z:\Desenvolvimento\Projetos\Vizzo\banco`. Na distribuição da 2.0.0, uma vez:
+O `entrada\config.json` da Produção tem a chave `versao_minima`. Um Vizzo mais antigo que ela não abre: mostra a versão dele, a exigida e o caminho do instalador (`instalador` no config.json; padrão `Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo\CadariVizzo_Setup.exe`), e oferece abrir a pasta. Com o app aberto, a versão é conferida a cada 10 minutos; se passar a ser exigida uma versão nova, o Vizzo avisa e fecha (cada ação já foi gravada na hora).
 
-1. Peça para a equipe fechar o Vizzo.
-2. Rode `scripts\migrar_dados.bat` e confirme. Ele:
-   - copia `db_*.json` e `backups\` para `Z:\Desenvolvimento\Dados\Vizzo\saida\` e o `config.json` para `entrada\`;
-   - renomeia os arquivos da pasta antiga para `*.migrado` e deixa um `MIGRADO_PARA.txt`. Nada é apagado.
-   - recusa se o destino já tiver um banco.
-3. Distribua o executável 2.0.0. Um executável antigo não consegue mais entrar (não acha o banco de usuários e pede para restaurar o backup), então não grava no lugar errado.
-4. Crie o ambiente de Testes: `scripts\atualizar_testes.bat`.
+Para exigir uma versão, depois de copiar o instalador novo para a rede:
+
+```bat
+scripts\exigir_versao.bat 2.1.0
+```
+
+Sem `versao_minima` (ou com valor inválido), nada é bloqueado.
+
+## Migração (versão 2.1.0)
+
+Até a 2.1.0 havia **dois bancos em uso ao mesmo tempo**, porque cada versão gravava num lugar:
+
+| Pasta antiga | Quem gravava |
+|---|---|
+| `Z:\Temporario\João Gabriel\Checklist de projetos issues` | executável de outubro (versão [1]) |
+| `Z:\Desenvolvimento\Projetos\Vizzo\banco` | executáveis da [2] em diante |
+
+`scripts\migrar_dados.bat` une os dois em `Z:\Desenvolvimento\Dados\Vizzo` (regras em `src/cadari_vizzo/dados/unificacao.py`):
+
+- **issues:** a mesma issue nos dois fica com a versão editada por último e com todos os comentários; ids repetidos de issues diferentes ganham id novo;
+- **anotações:** a mesma marcação fica com a versão alterada por último; colisão ganha id novo;
+- **usuários:** fica o cadastro do último login (a senha usada por último) e as sessões salvas dos dois;
+- **clashes:** idênticos nos dois.
+
+Passo a passo, uma vez:
+
+1. Todos fecham o Vizzo.
+2. `scripts\migrar_dados.bat` e confirmar. Ele:
+   1. **congela:** renomeia as pastas antigas para `<nome>_MIGRADO_<data>`. Se alguém ainda estiver com o Vizzo aberto, o Windows recusa e **nada é alterado**; peça para fechar e rode de novo;
+   2. **une** os bancos e grava em `saida\`; os originais e os backups antigos ficam em `saida\backups\migracao_<data>\` (os 4 backups de teste gravados por engano em 16/12 ficam de fora);
+   3. grava a versão mínima no `entrada\config.json`;
+   4. **bloqueia:** no lugar de cada pasta antiga fica um arquivo com o mesmo nome, explicando a mudança. Os executáveis antigos não conseguem recriar a pasta e não gravam mais no lugar errado. Nada é apagado: as pastas `_MIGRADO_` continuam com tudo.
+   Se algo falhar no meio, a migração se desfaz sozinha e as pastas voltam ao nome original.
+3. Distribuir o executável 2.1.0 (instalador em `Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo`).
+4. Criar o ambiente de Testes: `scripts\atualizar_testes.bat`.
+
+Para desfazer à mão: apagar o arquivo de bloqueio e renomear a pasta `_MIGRADO_` de volta.

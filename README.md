@@ -47,6 +47,7 @@ Quem usa: projetistas, coordenação de projetos e Setor BIM.
 - **Início, Painel de controle e Dashboard:** pendências de cada pessoa e da equipe.
 - **Contas e perfis:** login, projetista, coordenador e administrador, gerenciamento de usuários.
 - **Tema:** modo dia, noite e dois modos para daltonismo.
+- **Versão sempre à vista:** no título, na barra lateral e no login; versão desatualizada não abre e mostra onde está o instalador.
 
 ## Como usar
 
@@ -150,7 +151,8 @@ Todos rodam no terminal, a partir da pasta do repositório. Quem tem o `make` in
 | `scripts\gerar_executavel.bat diagnostico` | | Gera a versão de diagnóstico (com console e banco temporário; não distribuir) |
 | `scripts\limpar.bat` | `make limpar` | Apaga as pastas geradas (`build\`, `dist\`, `docs\gerado\`) |
 | `scripts\atualizar_testes.bat` | | Copia o banco de Produção para Testes (pede confirmação) |
-| `scripts\migrar_dados.bat` | | Migra o banco antigo para a base comum, uma vez, na distribuição da 2.0.0 (pede confirmação) |
+| `scripts\migrar_dados.bat` | | Une os dois bancos antigos na base comum, uma vez, na distribuição da 2.1.0 (pede confirmação) |
+| `scripts\exigir_versao.bat` | | Exige a versão mínima: versões antigas do Vizzo param de abrir (pede confirmação) |
 
 ## Gerar o executável
 
@@ -162,6 +164,7 @@ Todos rodam no terminal, a partir da pasta do repositório. Quem tem o `make` in
    - `instalador\CadariVizzo_Setup.exe`: o instalador (só se o Inno Setup estiver instalado).
 4. Teste o executável com uma cópia dos dados (`set CADARI_VIZZO_PASTA_DADOS=...` antes de abrir).
 5. Anexe o `.zip` na Release do GitHub e copie o instalador para `Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo`.
+6. Rode `scripts\exigir_versao.bat X.Y.Z` para as versões antigas pararem de abrir.
 
 ## Estrutura do repositório
 
