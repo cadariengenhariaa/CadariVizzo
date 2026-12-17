@@ -4,6 +4,13 @@ Formato: a versão mais nova primeiro. Cada versão distribuída tem uma entrada
 
 Seções usadas em cada versão, só as que tiverem conteúdo: Adicionado, Alterado, Corrigido, Removido.
 
+## 2.1.1 (2026-12-17)
+
+Correção da atividade [15] Base de Dados x programas internos.
+
+### Corrigido
+- [15] "Falha ao salvar no banco de dados da rede... [WinError 5] Acesso negado" quando outro Vizzo estava lendo o banco no mesmo instante. A gravação agora espera o arquivo ser liberado (até ~15 s), cada gravação usa um temporário próprio e a leitura não segura o arquivo aberto.
+
 ## 2.1.0 (2026-12-17)
 
 Atividade [16] Ajustar versionamento do programa, e migração da [15] completada depois da comparação dos bancos em produção.
