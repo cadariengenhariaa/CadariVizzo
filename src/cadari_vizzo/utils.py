@@ -1,5 +1,4 @@
 """Funções utilitárias: banco de dados JSON, datas e filtros de issues."""
-import json
 import logging
 import os
 from datetime import datetime
@@ -69,10 +68,7 @@ def migrar_status(issues):
 
 def carregar_banco_dados(silencioso=False):
     try:
-        if os.path.exists(DB_FILE):
-            with open(DB_FILE, "r", encoding="utf-8") as f:
-                return migrar_status(json.load(f))
-        return []
+        return migrar_status(banco_json.ler(DB_FILE))
     except Exception as e:
         if silencioso:
             raise
@@ -157,10 +153,7 @@ def carregar_anotacoes():
     guardadas num arquivo próprio, separado do banco de issues, para não
     arriscar o formato dele."""
     try:
-        if os.path.exists(ANOTACOES_FILE):
-            with open(ANOTACOES_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        return []
+        return banco_json.ler(ANOTACOES_FILE)
     except Exception:
         return []
 
