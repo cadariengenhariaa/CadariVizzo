@@ -583,7 +583,20 @@ class PDFViewerFrame(tk.Frame):
             if self.painel:
                 self.painel._atualizar_dica()
         self._atualizar_barra_propriedades(tool_name)
+        if tool_name == "pin":
+            self._abrir_painel_problemas()
         self.canvas.focus_set()
+
+    def _abrir_painel_problemas(self):
+        """Quem escolhe Comentar vai escrever um problema: o painel aparece
+        (se estava escondido) já na seção Problemas, saindo de Certificação
+        ou de Comentários — sem troca manual."""
+        if not self.painel:
+            return
+        if not self.painel_visivel and not self.modo_leitura:
+            self.alternar_painel()
+        self.painel.mostrar_aba("comentarios")
+        self.painel.abrir_secao("problemas")
 
     def _cancelar_modo(self):
         """Esc: fora de "Selecionar" — qualquer ferramenta, comentário em
