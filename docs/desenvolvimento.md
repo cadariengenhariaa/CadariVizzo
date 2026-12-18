@@ -53,6 +53,7 @@ A versão vale quando a `develop` vai para a `main`: tag `vX.Y.Z` e Release com 
 
 - `scripts\gerar_executavel.bat` usa `scripts\CadariVizzo.spec` (PyInstaller) e gera `dist\CadariVizzo\` e `dist\CadariVizzo-vX.Y.Z.zip`.
 - Com o Inno Setup 6 instalado, também gera `dist\instalador\CadariVizzo_Setup.exe` a partir de `scripts\instalador.iss`, com a versão de `__version__`.
+- O visual do instalador (tema escuro, painel lateral com a marca) usa as imagens de `assets\instalador\`. Se a marca mudar, gere de novo com `python scripts\gerar_imagens_instalador.py`.
 - `scripts\gerar_executavel.bat diagnostico` usa `scripts\CadariVizzo_diagnostico.spec`: console aberto e banco temporário, para investigar erros do executável. Não distribuir.
 - Arquivos de dados do projeto que o executável precisa (como `data\regras_clash.yaml`) têm que estar no `datas` dos dois `.spec`.
 
@@ -62,5 +63,5 @@ A versão vale quando a `develop` vai para a `main`: tag `vX.Y.Z` e Release com 
 2. Gere o executável e teste no ambiente de Testes (`set CADARI_VIZZO_AMBIENTE=testes` antes de abrir o `.exe`).
 3. Só na 2.1.0: rode `scripts\migrar_dados.bat` com a equipe fora do Vizzo (ver [base_de_dados.md](base_de_dados.md)).
 4. PR da `develop` para a `main`, tag `vX.Y.Z` e Release com o `.zip`.
-5. Copie o `CadariVizzo_Setup.exe` para `Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo`.
+5. Copie o `CadariVizzo_Setup.exe` para `Z:\Biblioteca\Padronização\Cadari\Executaveis`.
 6. Exija a versão nova: `scripts\exigir_versao.bat X.Y.Z`. Quem estiver com uma versão antiga não consegue mais abrir e vê onde está o instalador.

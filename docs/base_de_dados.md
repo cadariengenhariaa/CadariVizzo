@@ -74,7 +74,7 @@ Todo arquivo de `saida\` é gravado por `dados/banco_json.py`:
 
 ## Versão mínima ([16])
 
-O `entrada\config.json` da Produção tem a chave `versao_minima`. Um Vizzo mais antigo que ela não abre: mostra a versão dele, a exigida e o caminho do instalador (`instalador` no config.json; padrão `Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo\CadariVizzo_Setup.exe`), e oferece abrir a pasta. Com o app aberto, a versão é conferida a cada 10 minutos; se passar a ser exigida uma versão nova, o Vizzo avisa e fecha (cada ação já foi gravada na hora).
+O `entrada\config.json` da Produção tem a chave `versao_minima`. Um Vizzo mais antigo que ela não abre: mostra a versão dele, a exigida e o caminho do instalador (`instalador` no config.json; padrão `Z:\Biblioteca\Padronização\Cadari\Executaveis\CadariVizzo_Setup.exe`), e oferece abrir a pasta. Com o app aberto, a versão é conferida a cada 10 minutos; se passar a ser exigida uma versão nova, o Vizzo avisa e fecha (cada ação já foi gravada na hora).
 
 Para exigir uma versão, depois de copiar o instalador novo para a rede:
 

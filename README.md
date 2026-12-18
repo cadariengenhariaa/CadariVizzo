@@ -163,7 +163,7 @@ Todos rodam no terminal, a partir da pasta do repositório. Quem tem o `make` in
    - `CadariVizzo-vX.Y.Z.zip`: o pacote para a Release do GitHub;
    - `instalador\CadariVizzo_Setup.exe`: o instalador (só se o Inno Setup estiver instalado).
 4. Teste o executável com uma cópia dos dados (`set CADARI_VIZZO_PASTA_DADOS=...` antes de abrir).
-5. Anexe o `.zip` na Release do GitHub e copie o instalador para `Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo`.
+5. Anexe o `.zip` na Release do GitHub e copie o instalador para `Z:\Biblioteca\Padronização\Cadari\Executaveis`.
 6. Rode `scripts\exigir_versao.bat X.Y.Z` para as versões antigas pararem de abrir.
 
 ## Estrutura do repositório
@@ -194,7 +194,7 @@ CadariVizzo/
 ├── data/                         # dados versionados que o programa lê
 │   ├── regras_clash.yaml         # regras do Clash Detection
 │   └── modelos/                  # modelos que ficam só na rede (ver README da pasta)
-├── assets/                       # marca, ícones e imagens das telas
+├── assets/                       # marca, ícones e imagens das telas (instalador/: imagens do instalador)
 ├── scripts/                      # comandos (.bat), .spec do PyInstaller e instalador
 ├── docs/                         # documentação (gerado/ fica fora do Git)
 │   └── imagens/                  # prints usados na documentação
@@ -216,7 +216,8 @@ CadariVizzo/
 | Código, imagens, testes e documentação | este repositório | Sim |
 | Banco (issues, usuários, clashes, anotações) e backups | `Z:\Desenvolvimento\Dados\Vizzo\saida` (Testes: `Vizzo_Testes`) | **Não, nunca** |
 | `config.json` real | `Z:\Desenvolvimento\Dados\Vizzo\entrada\config.json` | **Não, nunca** (o repositório leva o `config.example.json`) |
-| Instalador, manual, configuração do exportador IFC e identidade visual | `Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo` | Não |
+| Instalador (`CadariVizzo_Setup.exe`) | `Z:\Biblioteca\Padronização\Cadari\Executaveis` | Não |
+| Manual, configuração do exportador IFC e identidade visual | `Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo` | Não |
 | Preferências e sessão salva de cada pessoa | `%APPDATA%\CadariVizzo` | Não |
 | Logs | pasta `logs` ao lado do executável | Não |
 | Executável usado pela equipe | gerado em `dist\` | Não (vai anexado na Release) |
