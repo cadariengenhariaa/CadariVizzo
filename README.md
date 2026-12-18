@@ -227,10 +227,11 @@ CadariVizzo/
 Toda alteração segue o Processo de desenvolvimento do TI Cadari:
 
 1. Pegue a atividade no FlowUp (ex.: `[12]`).
-2. Crie a branch a partir da `develop`: `feature/12-descricao-curta` (ou `fix/`, `refactor/`).
+2. Crie a branch a partir da `develop` (nunca da `main`): `CAV-12/vizzo-x--criar-tela-de-login`.
 3. Faça os commits no padrão: `[12] feat: criar tela de login`. Uma atividade = uma branch = um PR.
-4. Abra o PR para a `develop` com o título `[12] Vizzo x Criar tela de login`, explique o que foi feito pelo modelo de `.github/` e peça revisão.
-5. Depois da aprovação, faça o merge na `develop`. A `develop` vai para a `main` quando a versão for distribuída.
+4. Abra o PR **para a `develop`** com o título `[CAV-12] Vizzo x Criar tela de login`, explique o que foi feito pelo modelo de `.github/` e peça revisão.
+5. Depois da aprovação, faça o merge na `develop` (merge commit, para manter os commits separados).
+6. A `develop` só vai para a `main` quando a versão for distribuída, por um PR `develop` → `main` (ver `docs/desenvolvimento.md`, Distribuição). A `main` é sempre o que está instalado na equipe.
 
 | Tipo | Quando usar | Exemplo |
 |---|---|---|
