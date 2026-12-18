@@ -8,7 +8,7 @@ Análise de cada atividade antes de abrir a branch: onde mexe no código, o que 
 | [15] | Base de dados comum dos programas internos | Henrique | Resolvida na 2.0.0 (decisão 0003) |
 | [14] | Checklist dentro do Vizzo | Henrique | Análise; falta a base dos checklists em HTML |
 | [13] | Tela cheia nos projetos | Henrique | Análise; o PDF já tem F11 e modo leitura |
-| [12] | Verificar todos os documentos da pasta do projeto | Henrique | Análise |
+| [12] | Verificar todos os documentos da pasta do projeto | Henrique | Resolvida no PDF: "Verificar todos" na VRF e navegação no visualizador |
 | [11] | Corrigir retorno da VRF | Henrique | Resolvida: o "Voltar" do visualizador leva para a tela de origem |
 | [9] | Clique com o scroll do mouse ativa Selecionar | Henrique | Resolvida no PDF; no IFC o botão do meio continua movendo a câmera |
 
