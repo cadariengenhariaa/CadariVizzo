@@ -282,7 +282,7 @@ class PDFViewerFrame(tk.Frame):
         menu.add_command(label="Sincronizar com a rede", command=self.app.sincronizar_banco)
         menu.add_command(label="Obra / disciplina da sessão…", command=self.app.abrir_dialogo_sessao)
         menu.add_separator()
-        menu.add_command(label="Voltar para Meus projetos", command=self.app.abrir_tela_projetos_pdf)
+        menu.add_command(label=self.app.rotulo_voltar, command=self.app.voltar_do_visualizador)  # [11] volta para a tela de origem
         menu.tk_popup(evento.x_root - 200, evento.y_root + 20)
 
     def _obra_do_documento(self):

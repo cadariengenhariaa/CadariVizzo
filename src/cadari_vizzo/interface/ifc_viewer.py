@@ -720,7 +720,7 @@ class IFCViewerFrame(tk.Frame):
         menu.add_command(label="Configurações do visualizador…", command=self._abrir_configuracoes)
         menu.add_command(label="Projeto / disciplina da verificação…", command=self._editar_sessao)
         menu.add_separator()
-        menu.add_command(label="Voltar para Meus modelos", command=self.app.abrir_tela_projetos_ifc)
+        menu.add_command(label=self.app.rotulo_voltar, command=self.app.voltar_do_visualizador)  # [11] volta para a tela de origem
         b = self.btn_arquivo
         menu.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height() + 4)
 

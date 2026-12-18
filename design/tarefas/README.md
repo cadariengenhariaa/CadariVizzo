@@ -9,7 +9,7 @@ Análise de cada atividade antes de abrir a branch: onde mexe no código, o que 
 | [14] | Checklist dentro do Vizzo | Henrique | Análise; falta a base dos checklists em HTML |
 | [13] | Tela cheia nos projetos | Henrique | Análise; o PDF já tem F11 e modo leitura |
 | [12] | Verificar todos os documentos da pasta do projeto | Henrique | Análise |
-| [11] | Corrigir retorno da VRF | Henrique | Causa encontrada |
+| [11] | Corrigir retorno da VRF | Henrique | Resolvida: o "Voltar" do visualizador leva para a tela de origem |
 | [9] | Clique com o scroll do mouse ativa Selecionar | Henrique | Resolvida no PDF; no IFC o botão do meio continua movendo a câmera |
 
 Tarefas do Bruno que encostam nestas: [8] (atalho do Selecionar), [6] (delay no zoom; ver decisão 0002), [7] (abas Descrição/Comentários) e [10] (páginas lado a lado).
