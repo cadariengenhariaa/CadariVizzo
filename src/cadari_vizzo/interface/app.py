@@ -309,7 +309,9 @@ class AppCDE(tk.Tk):
             caminho_pdf = tela.current_pdf_path
             pagina = tela.current_page
             zoom = tela.zoom_level
+            lote = list(tela.lote)
             self.abrir_tela_visualizador_pdf()
+            self.tela_atual.definir_lote(lote)
             if caminho_pdf:
                 self.tela_atual.reabrir_arquivo(caminho_pdf, pagina, zoom)
             return
@@ -629,9 +631,11 @@ class AppCDE(tk.Tk):
                 return
         self.abrir_tela_verificacao(tipo_doc=tipo_doc, obra=obra)
 
-    def abrir_documento(self, caminho, tipo_doc="pdf", obra=None, disciplina=None, atribuido=None, pagina=0):
+    def abrir_documento(self, caminho, tipo_doc="pdf", obra=None, disciplina=None, atribuido=None, pagina=0,
+                        lote=None):
         """Abre um documento direto no visualizador, já com a sessão da
-        verificação (obra/disciplina/projetista) preenchida."""
+        verificação (obra/disciplina/projetista) preenchida. lote: lista de
+        caminhos para navegar entre eles no visualizador de PDF ([12])."""
         if obra:
             self.sessao["obra"] = obra
         if disciplina:
@@ -648,6 +652,7 @@ class AppCDE(tk.Tk):
         else:
             tela = self.abrir_tela_visualizador_pdf()
             if tela:
+                tela.definir_lote(lote or [])  # [12] Verificar todos: navegação entre os documentos
                 tela.reabrir_arquivo(caminho, pagina)
         return tela
 

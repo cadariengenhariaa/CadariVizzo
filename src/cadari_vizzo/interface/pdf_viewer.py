@@ -134,6 +134,8 @@ class PDFViewerFrame(tk.Frame):
             (("Esc",), "Voltar para Selecionar; já nela, sai do modo leitura e da tela cheia"),
             (("PgDn",), "Próxima página"),
             (("PgUp",), "Página anterior"),
+            (("]",), "Próximo documento (Verificar todos)"),
+            (("[",), "Documento anterior (Verificar todos)"),
             (("L",), "Modo leitura"),
             (("F11",), "Tela cheia"),
         )),
@@ -154,6 +156,7 @@ class PDFViewerFrame(tk.Frame):
         self.painel = None
 
         self.current_pdf_path = ""
+        self.lote = []  # [12] Verificar todos: caminhos dos documentos, na ordem
         self.pdf_document = None
         self.current_page = 0
         self.zoom_level = 1.0
@@ -223,6 +226,7 @@ class PDFViewerFrame(tk.Frame):
             "KP_Add": self.zoom_in_btn, "minus": self.zoom_out_btn, "KP_Subtract": self.zoom_out_btn,
             "0": self.ajustar_a_tela, "Next": self.next_page, "Prior": self.prev_page,
             "l": self.alternar_modo_leitura, "F11": self.alternar_tela_cheia,
+            "bracketright": self.documento_seguinte, "bracketleft": self.documento_anterior,
         })
         instalar_atalhos(self, atalhos)
 
@@ -259,6 +263,18 @@ class PDFViewerFrame(tk.Frame):
         self.lbl_page.pack(side=tk.LEFT, padx=6)
         _BotaoCabecalho(centro, icone=Icone.CHEVRON_DIREITA, largura=28, altura=28,
                         comando=lambda e: self.next_page()).pack(side=tk.LEFT)
+
+        # [12] Verificar todos: documento do lote (some quando não há lote)
+        self.nav_lote = tk.Frame(centro, bg=bg)
+        tk.Frame(self.nav_lote, bg="#3C6B7B", width=1, height=26).pack(side=tk.LEFT, padx=(16, 16))
+        _BotaoCabecalho(self.nav_lote, icone=Icone.CHEVRON_ESQUERDA, largura=28, altura=28,
+                        comando=lambda e: self.documento_anterior()).pack(side=tk.LEFT)
+        self.lbl_lote = tk.Label(self.nav_lote, text="", bg=bg, fg="#FFFFFF", font=fonte(10, "semi"),
+                                 cursor="hand2")
+        self.lbl_lote.pack(side=tk.LEFT, padx=6)
+        self.lbl_lote.bind("<Button-1>", self._menu_lote)
+        _BotaoCabecalho(self.nav_lote, icone=Icone.CHEVRON_DIREITA, largura=28, altura=28,
+                        comando=lambda e: self.documento_seguinte()).pack(side=tk.LEFT)
 
         direita = tk.Frame(self.cabecalho, bg=bg)
         direita.pack(side=tk.RIGHT, padx=(0, 16))
@@ -305,6 +321,7 @@ class PDFViewerFrame(tk.Frame):
             self.lbl_projeto.config(text=self.app.sessao.get("obra") or "Validação de pranchas")
             self.lbl_arquivo.config(text="Nenhum PDF aberto")
             self.lbl_page.config(text="— / —")
+        self._atualizar_nav_lote()
         for w in self.caixa_status.winfo_children():
             w.destroy()
         responsavel = self.app.sessao.get("atribuido_para")
@@ -319,6 +336,79 @@ class PDFViewerFrame(tk.Frame):
             Pilula(self.caixa_status, f"{status['codigo']} · {status['descricao']}",
                    cores=(tom_claro(status["cor"], 0.8), status["cor"]), altura=22, tamanho_fonte=8,
                    icone=Icone.SELO).pack(side=tk.LEFT)
+
+    # ---------- [12] Verificar todos ----------
+    @staticmethod
+    def _mesmo_arquivo(a, b):
+        return os.path.normcase(os.path.normpath(a or "")) == os.path.normcase(os.path.normpath(b or ""))
+
+    def definir_lote(self, caminhos):
+        """Lista de documentos para navegar com ] e [ (ou as setas do
+        cabeçalho). Lista vazia ou com um só documento: sem navegação."""
+        self.lote = list(caminhos) if len(caminhos or []) > 1 else []
+        self._atualizar_nav_lote()
+
+    def indice_no_lote(self):
+        for i, caminho in enumerate(self.lote):
+            if self._mesmo_arquivo(caminho, self.current_pdf_path):
+                return i
+        return None
+
+    def _ir_para_documento(self, indice):
+        if not self.lote or not 0 <= indice < len(self.lote):
+            return False
+        caminho = self.lote[indice]
+        if not os.path.exists(caminho):
+            messagebox.showwarning("Arquivo indisponível", f"Não foi possível encontrar:\n{caminho}")
+            return False
+        self._abrir_documento(caminho, 0, None)
+        return True
+
+    def documento_seguinte(self):
+        i = self.indice_no_lote()
+        return i is not None and self._ir_para_documento(i + 1)
+
+    def documento_anterior(self):
+        i = self.indice_no_lote()
+        return i is not None and self._ir_para_documento(i - 1)
+
+    def _atualizar_nav_lote(self):
+        if not hasattr(self, "nav_lote"):
+            return
+        i = self.indice_no_lote() if self.pdf_document else None
+        if i is None:
+            self.nav_lote.pack_forget()
+            return
+        self.lbl_lote.config(text=f"Documento {i + 1} de {len(self.lote)}  \u25BE")
+        if not self.nav_lote.winfo_manager():
+            self.nav_lote.pack(side=tk.LEFT)
+
+    def situacao_do_lote(self):
+        """Para o menu do lote: (caminho, nome, issues abertas, total, selo)."""
+        itens = []
+        for caminho in self.lote:
+            do_arquivo = [i for i in self.app.issues if self._mesmo_arquivo(i.get("filepath"), caminho)]
+            abertas = sum(1 for i in do_arquivo if i.get("status") != "Fechado")
+            selo = status_certificacao(self.anotacoes, caminho)
+            itens.append((caminho, os.path.basename(caminho), abertas, len(do_arquivo),
+                          selo["codigo"] if selo else None))
+        return itens
+
+    def _menu_lote(self, evento):
+        """Lista do lote com a situação de cada documento; clicar abre."""
+        menu = tk.Menu(self, tearoff=0, font=fonte(10))
+        atual = self.indice_no_lote()
+        for n, (_c, nome, abertas, total, selo) in enumerate(self.situacao_do_lote()):
+            if selo:
+                situacao = f"certificado {selo}"
+            elif total:
+                situacao = f"{abertas} de {total} issue{'s' if total != 1 else ''} abertas"
+            else:
+                situacao = "sem issues"
+            marca = "\u25B8 " if n == atual else "    "
+            menu.add_command(label=f"{marca}{n + 1:02d}  {nome}  \u2014  {situacao}",
+                             command=lambda k=n: self._ir_para_documento(k))
+        menu.tk_popup(evento.x_root - 160, evento.y_root + 20)
 
     def ao_mudar_sessao(self):
         self._atualizar_cabecalho()
