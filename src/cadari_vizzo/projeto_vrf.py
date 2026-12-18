@@ -114,6 +114,59 @@ def listar_documentos(pasta, tipo="pdf"):
     return documentos
 
 
+def _chave_prancha(nome):
+    """Nome sem extensão e sem a revisão: R00 e R01 da mesma prancha dão a
+    mesma chave."""
+    base = os.path.splitext(nome)[0]
+    return _REVISAO.sub("", base).strip("_-. ").lower()
+
+
+def _numero_revisao(nome):
+    rev = revisao(nome)
+    return int(rev[1:]) if rev else -1
+
+
+def lote_de_verificacao(pasta, tipo="pdf"):
+    """[12] Documentos para "Verificar todos" da pasta VRF: só os originais
+    (cópias certificadas ficam de fora), só a revisão mais alta de cada
+    prancha, em ordem de nome (a ordem das pranchas). Cada item é o dict de
+    `listar_documentos` com `copia_certificada`: o código do selo da cópia
+    certificada desse original que já está na pasta, ou None."""
+    documentos = listar_documentos(pasta, tipo)
+    originais = [d for d in documentos if not d["certificado"]]
+    copias = [d for d in documentos if d["certificado"]]
+
+    ultimas = {}
+    for doc in originais:
+        chave = _chave_prancha(doc["nome"])
+        atual = ultimas.get(chave)
+        if atual is None or _numero_revisao(doc["nome"]) > _numero_revisao(atual["nome"]):
+            ultimas[chave] = doc
+
+    lote = []
+    for doc in sorted(ultimas.values(), key=lambda d: d["nome"].lower()):
+        base = os.path.splitext(doc["nome"])[0].lower() + "_"
+        copia = next((c for c in copias if c["nome"].lower().startswith(base)), None)
+        lote.append(dict(doc, copia_certificada=copia["certificado"] if copia else None))
+    return lote
+
+
+def situacao_no_lote(lote, issues):
+    """Para cada documento do lote: total de issues e quantas não estão
+    fechadas (mesmo arquivo, comparando caminhos sem diferenciar
+    maiúsculas). Devolve uma lista na ordem do lote."""
+    por_arquivo = {}
+    for issue in issues:
+        caminho = os.path.normcase(os.path.normpath(issue.get("filepath") or ""))
+        total, abertas = por_arquivo.get(caminho, (0, 0))
+        por_arquivo[caminho] = (total + 1, abertas + (issue.get("status") != "Fechado"))
+    situacao = []
+    for doc in lote:
+        total, abertas = por_arquivo.get(os.path.normcase(os.path.normpath(doc["caminho"])), (0, 0))
+        situacao.append({"total": total, "abertas": abertas})
+    return situacao
+
+
 def contar_pranchas(obra, tipo="pdf", base=None):
     """(originais, certificadas, revisão mais alta) na pasta VRF da obra
     inteira (todas as disciplinas, sem descer em PAST/Ultrapassados)."""
