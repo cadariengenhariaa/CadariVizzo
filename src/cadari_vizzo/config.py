@@ -96,7 +96,7 @@ _PADROES = {
     # "Ajuda e suporte" (barra lateral) abre o formulário de abertura de chamados
     "executavel_chamados": r"Z:\Biblioteca\Padronização\Cadari\Executaveis\Abertura de Chamados.exe",
     # instalador da versão atual, mostrado quando o Vizzo aberto está desatualizado
-    "instalador": r"Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo\CadariVizzo_Setup.exe",
+    "instalador": r"Z:\Biblioteca\Padronização\Cadari\Executaveis\CadariVizzo_Setup.exe",
     # versão mínima: versões mais antigas não abrem ([16]); vazio = sem trava
     "versao_minima": "",
     # bootstrap: conta que vira administradora no 1º uso do app

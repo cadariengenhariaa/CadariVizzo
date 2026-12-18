@@ -62,5 +62,5 @@ A versão vale quando a `develop` vai para a `main`: tag `vX.Y.Z` e Release com 
 2. Gere o executável e teste no ambiente de Testes (`set CADARI_VIZZO_AMBIENTE=testes` antes de abrir o `.exe`).
 3. Só na 2.1.0: rode `scripts\migrar_dados.bat` com a equipe fora do Vizzo (ver [base_de_dados.md](base_de_dados.md)).
 4. PR da `develop` para a `main`, tag `vX.Y.Z` e Release com o `.zip`.
-5. Copie o `CadariVizzo_Setup.exe` para `Z:\Biblioteca\Padronização\Cadari\Cadari Vizzo`.
+5. Copie o `CadariVizzo_Setup.exe` para `Z:\Biblioteca\Padronização\Cadari\Executaveis`.
 6. Exija a versão nova: `scripts\exigir_versao.bat X.Y.Z`. Quem estiver com uma versão antiga não consegue mais abrir e vê onde está o instalador.
