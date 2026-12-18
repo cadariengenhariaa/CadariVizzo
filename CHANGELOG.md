@@ -4,6 +4,20 @@ Formato: a versão mais nova primeiro. Cada versão distribuída tem uma entrada
 
 Seções usadas em cada versão, só as que tiverem conteúdo: Adicionado, Alterado, Corrigido, Removido.
 
+## 2.2.0 (2026-12-18)
+
+Atividades [7] Abertura automática das abas e [16] Ajustar versionamento do programa.
+
+### Adicionado
+- [16] Instalador com a identidade visual da Cadari: tema escuro no azul petróleo do Vizzo, tela de boas-vindas com a fachada e as marcas, e ícone do Vizzo no topo das telas.
+
+### Alterado
+- [7] Escolher a ferramenta Comentar (botão ou tecla C) já abre a seção Problemas do painel do PDF, mesmo vindo de Comentários, da Certificação ou com o painel escondido.
+- [16] O instalador fica em `Z:\Biblioteca\Padronização\Cadari\Executaveis`, e o aviso de versão desatualizada aponta para lá.
+
+### Corrigido
+- [7] Tela cheia (F11) fica no monitor em que a janela está, sem piscar nem recriar a janela.
+
 ## 2.1.1 (2026-12-17)
 
 Correção da atividade [15] Base de Dados x programas internos.
