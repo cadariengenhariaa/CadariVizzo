@@ -194,7 +194,7 @@ CadariVizzo/
 ├── data/                         # dados versionados que o programa lê
 │   ├── regras_clash.yaml         # regras do Clash Detection
 │   └── modelos/                  # modelos que ficam só na rede (ver README da pasta)
-├── assets/                       # marca, ícones e imagens das telas
+├── assets/                       # marca, ícones e imagens das telas (instalador/: imagens do instalador)
 ├── scripts/                      # comandos (.bat), .spec do PyInstaller e instalador
 ├── docs/                         # documentação (gerado/ fica fora do Git)
 │   └── imagens/                  # prints usados na documentação
