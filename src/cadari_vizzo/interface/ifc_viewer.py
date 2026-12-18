@@ -585,7 +585,7 @@ class IFCViewerFrame(tk.Frame):
     def _montar_aviso_dependencias(self):
         toolbar = tk.Frame(self, bd=1, relief=tk.RAISED, bg=TEMA["surface"])
         toolbar.pack(side=tk.TOP, fill=tk.X)
-        tk.Button(toolbar, text="⬅ Meus modelos", command=self.app.abrir_tela_projetos_ifc,
+        tk.Button(toolbar, text="⬅ " + self.app.rotulo_voltar, command=self.app.voltar_do_visualizador,
                   bg=TEMA["surface_alt"], fg=TEMA["texto"]).pack(side=tk.LEFT, padx=5, pady=5)
 
         faltando = []
@@ -629,11 +629,11 @@ class IFCViewerFrame(tk.Frame):
         esquerda = tk.Frame(cab, bg=bg)
         esquerda.pack(side=tk.LEFT, fill=tk.Y, padx=(12, 0))
         Botao(esquerda, "", variante="fantasma", icone=Icone.VOLTAR, largura=32, altura=32,
-              comando=self.app.abrir_tela_projetos_ifc).pack(side=tk.LEFT, pady=14)
+              comando=self.app.voltar_do_visualizador).pack(side=tk.LEFT, pady=14)
         self._img_marca = imagem_marca(30, self)
         marca = tk.Label(esquerda, image=self._img_marca, bg=bg, cursor="hand2")
         marca.pack(side=tk.LEFT, padx=(8, 8))
-        marca.bind("<Button-1>", lambda e: self.app.abrir_tela_projetos_ifc())
+        marca.bind("<Button-1>", lambda e: self.app.voltar_do_visualizador())
         tk.Label(esquerda, text="Cadari", bg=bg, fg=TEMA["titulo"], font=fonte(11, "semi")).pack(side=tk.LEFT)
         tk.Label(esquerda, text=" Vizzo", bg=bg, fg=TEMA["primario"] if not TEMA.esta_escuro() else TEMA["acento"],
                  font=fonte(11, "semi")).pack(side=tk.LEFT)

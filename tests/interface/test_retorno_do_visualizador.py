@@ -8,6 +8,7 @@ import pytest
 
 import tkinter as tk
 from cadari_vizzo import config
+from cadari_vizzo.interface.componentes import Icone
 from cadari_vizzo.interface.pdf_viewer import PDFViewerFrame
 from cadari_vizzo.interface.tela_verificacao import TelaVerificacao
 from tests.interface.test_telas_novas import ADMIN, _preparar
@@ -91,5 +92,19 @@ def test_menu_do_visualizador_usa_o_retorno(app):
     voltar = [i for i in itens if str(i.get("label", "")).startswith("Voltar para")]
     assert voltar and voltar[0]["label"] == "Voltar para Verificações"
     voltar[0]["command"]()
+    app.update()
+    assert isinstance(app.tela_atual, TelaVerificacao)
+
+
+def test_seta_do_cabecalho_volta_para_a_origem(app):
+    """A seta no canto do cabeçalho do PDF também volta para a origem."""
+    from cadari_vizzo.interface.pdf_viewer import _BotaoCabecalho
+    app.abrir_tela_verificacao("pdf")
+    app.update()
+    tela = app.abrir_documento(_pdf(), "pdf", obra="CA-1000")
+    app.update()
+    seta = next(w for w in tela.cabecalho.winfo_children()[0].winfo_children() if isinstance(w, _BotaoCabecalho))
+    assert seta.icone == Icone.VOLTAR
+    seta.comando(None)
     app.update()
     assert isinstance(app.tela_atual, TelaVerificacao)

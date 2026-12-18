@@ -236,7 +236,7 @@ class PDFViewerFrame(tk.Frame):
         esquerda = tk.Frame(self.cabecalho, bg=bg)
         esquerda.pack(side=tk.LEFT, padx=(14, 0), fill=tk.Y)
         _BotaoCabecalho(esquerda, icone=Icone.VOLTAR, contorno=False, largura=36,
-                        comando=lambda e: self.app.abrir_tela_projetos_pdf()).pack(side=tk.LEFT, pady=15)
+                        comando=lambda e: self.app.voltar_do_visualizador()).pack(side=tk.LEFT, pady=15)
         self._img_marca = imagem_marca(32, self, cor_fundo="#FFFFFF", cor_logo=TEMA["primario"]
                                        if not TEMA.esta_escuro() else "#14495D")
         tk.Label(esquerda, image=self._img_marca, bg=bg).pack(side=tk.LEFT, padx=(14, 14))
