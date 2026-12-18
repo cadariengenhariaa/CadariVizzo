@@ -17,3 +17,9 @@ Clicar com o botão do meio ativa a ferramenta Selecionar.
 
 ## Como testar
 Teste de interface: ativar a ferramenta Comentar, gerar `<ButtonRelease-2>` no canvas e conferir `current_tool == "pan"`.
+
+## Como ficou
+- PDF: o clique com o botão do meio volta para Selecionar e cancela comentário com local marcado e medição, como o Esc. Arrastar com o botão do meio move a prancha com qualquer ferramenta, sem trocá-la. Movimento de até 4 px ainda conta como clique.
+- Quadro de atalhos (?): linhas "Clique na roda" e "Arrastar com a roda".
+- IFC: sem mudança; o botão do meio continua movendo a câmera (VTK).
+- Testes: `tests/interface/test_botao_do_meio.py`.
