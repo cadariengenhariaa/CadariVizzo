@@ -18,7 +18,16 @@
 
 O histórico é modular: cada commit trata de um assunto só, e a versão sobe num commit próprio, no fim da atividade. Assim dá para ler, revisar e, se preciso, desfazer cada parte sem mexer no resto.
 
-**Uma atividade do FlowUp = uma branch = um PR.** A branch nasce da `develop` (`feature/NN-descricao`, `fix/NN-...`, `refactor/NN-...`) e volta para ela por PR, que explica o que foi feito. Todos os commits da branch levam o número da atividade.
+**Uma atividade do FlowUp = uma branch = um PR.** A branch nasce da `develop` (`CAV-NN/vizzo-x--titulo-da-atividade`) e volta para ela por PR com o título `[CAV-NN] Vizzo x Título da atividade`, que explica o que foi feito. Todos os commits da branch levam o número da atividade. O merge na `develop` é por merge commit, para os commits continuarem separados.
+
+**Branches fixas:**
+
+| Branch | O que tem | Quem entra |
+|---|---|---|
+| `develop` | Atividades prontas e revisadas, ainda não distribuídas | PRs das atividades |
+| `main` | Exatamente a versão instalada na equipe (cada distribuição tem tag `vX.Y.Z`) | Só o PR `develop` → `main` da distribuição |
+
+Correção urgente de produção: a branch nasce da `main`, o PR vai para a `main`, a versão é distribuída e, em seguida, a `main` é trazida para a `develop`.
 
 **Formato do commit:** `[NN] tipo: título no infinitivo` (até 72 caracteres), uma linha em branco e o corpo com o que mudou e por quê.
 
