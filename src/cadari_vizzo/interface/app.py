@@ -103,6 +103,7 @@ class AppCDE(tk.Tk):
         # superior (tem o próprio cabeçalho, como no protótipo)
         self.tela_cheia = False
         self._reabrir_ultima_tela = self.abrir_tela_home
+        self._nome_ultima_tela = "Início"
 
         self.issues = _carregar_banco_dados()
         self._ids_base = {i.get("id") for i in self.issues}
@@ -426,6 +427,7 @@ class AppCDE(tk.Tk):
             self._aplicar_tela_cheia()
             TelaInicio(self.main_container, self).pack(fill=tk.BOTH, expand=True)
             self._reabrir_ultima_tela = self.abrir_tela_home
+            self._nome_ultima_tela = "Início"
             self._navegar("inicio")
             self._chave_tela = ("inicio",)
         finally:
@@ -595,10 +597,12 @@ class AppCDE(tk.Tk):
     # --- Validação de pranchas (PDF) / modelos (IFC) ---
     def abrir_tela_projetos_pdf(self):
         self._reabrir_ultima_tela = self.abrir_tela_projetos_pdf
+        self._nome_ultima_tela = "Meus projetos"
         self._abrir_modulo(TelaProjetos, ("pdf",), tipo_doc="pdf")
 
     def abrir_tela_projetos_ifc(self):
         self._reabrir_ultima_tela = self.abrir_tela_projetos_ifc
+        self._nome_ultima_tela = "Meus modelos"
         self._abrir_modulo(TelaProjetos, ("ifc",), tipo_doc="ifc")
 
     def abrir_tela_visualizador_pdf(self, pasta_inicial=None):
@@ -647,8 +651,20 @@ class AppCDE(tk.Tk):
                 tela.reabrir_arquivo(caminho, pagina)
         return tela
 
+    def voltar_do_visualizador(self):
+        """[11] "Voltar" do visualizador: reabre a tela de onde o documento
+        foi aberto (Verificações, Meus projetos, Consulta...). Os
+        visualizadores não mudam a última tela, então ela é a de origem."""
+        self._reabrir_ultima_tela()
+
+    @property
+    def rotulo_voltar(self):
+        """Texto do item do menu: "Voltar para <tela de origem>"."""
+        return f"Voltar para {getattr(self, '_nome_ultima_tela', 'Início')}"
+
     def abrir_tela_verificacao(self, tipo_doc="pdf", obra=None):
         self._reabrir_ultima_tela = lambda: self.abrir_tela_verificacao(tipo_doc)
+        self._nome_ultima_tela = "Verificações"
         self._abrir_modulo(TelaVerificacao, ("vrf",), tipo_doc=tipo_doc, obra=obra)
 
     @staticmethod
@@ -662,6 +678,7 @@ class AppCDE(tk.Tk):
     # --- Consulta / Dashboard / Usuários ---
     def abrir_tela_consulta(self, busca=None, issue_id=None, atribuido=None, obra=None):
         self._reabrir_ultima_tela = self.abrir_tela_consulta
+        self._nome_ultima_tela = "Consulta"
         self._abrir_modulo(ConsultaFrame, ("consulta",), busca=busca, issue_id=issue_id,
                            atribuido=atribuido, obra=obra)
 
@@ -670,8 +687,10 @@ class AppCDE(tk.Tk):
                  "conformidade": TelaConformidade, "relatorio": TelaDashboard}
         aba = aba if aba in telas else "visao"
         self._reabrir_ultima_tela = lambda: self.abrir_tela_dashboard(aba)
+        self._nome_ultima_tela = "Dashboard"
         self._abrir_modulo(telas[aba], ("dashboard", aba))
 
     def abrir_tela_usuarios(self):
         self._reabrir_ultima_tela = self.abrir_tela_usuarios
+        self._nome_ultima_tela = "Usuários"
         self._abrir_modulo(PainelUsuarios, ("usuarios",))
