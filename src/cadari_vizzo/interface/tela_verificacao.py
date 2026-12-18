@@ -20,7 +20,7 @@ from cadari_vizzo.interface.tema import CORES_STATUS, TEMA
 from cadari_vizzo.config import LISTA_DISCIPLINAS, LISTA_STATUS
 from cadari_vizzo.dashboard.dados_dashboard import filtrar_por_papel
 from cadari_vizzo.dashboard.dados_painel import tempo_relativo, ultima_movimentacao
-from cadari_vizzo.projeto_vrf import listar_documentos, pasta_vrf
+from cadari_vizzo.projeto_vrf import lote_de_verificacao, listar_documentos, pasta_vrf
 from cadari_vizzo.interface.componentes import (
     AreaRolavel,
     BarraSegmentada,
@@ -202,6 +202,9 @@ class TelaVerificacao(tk.Frame):
             rotulo(self.lista_docs, "Nenhum arquivo " + ("PDF" if self.tipo_doc == "pdf" else "IFC") +
                    " nesta pasta. Use \"Procurar outro arquivo…\".", 9, cor=TEMA["texto_fraco"]).pack(anchor="w")
             return
+        lote = lote_de_verificacao(pasta, self.tipo_doc) if self.tipo_doc == "pdf" else []
+        if len(lote) > 1:
+            self._barra_verificar_todos(lote)
         for doc in documentos[:14]:
             self._linha_documento(doc)
 
@@ -228,6 +231,25 @@ class TelaVerificacao(tk.Frame):
             w.bind("<Double-Button-1>", lambda e, d=doc: self._abrir(d["caminho"]))
         separador(self.lista_docs)
 
+    def _barra_verificar_todos(self, lote):
+        """[12] "Verificar todos": abre o visualizador com o lote da pasta
+        (originais, última revisão de cada prancha, em ordem de nome) e
+        navegação entre eles."""
+        bg = self.lista_docs["bg"]
+        barra = tk.Frame(self.lista_docs, bg=bg)
+        barra.pack(fill=tk.X, pady=(0, 8))
+        certificados = sum(1 for d in lote if d["copia_certificada"])
+        texto = f"{len(lote)} prancha{'s' if len(lote) != 1 else ''} para verificar"
+        if certificados:
+            texto += f" · {certificados} já com cópia certificada"
+        rotulo(barra, texto, 9, cor=TEMA["texto_fraco"]).pack(side=tk.LEFT)
+        Botao(barra, "Verificar todos", variante="primario", icone_direita=Icone.SETA_DIREITA, altura=30,
+              tamanho_fonte=9, comando=lambda: self._verificar_todos(lote)).pack(side=tk.RIGHT)
+        self.btn_verificar_todos = barra.winfo_children()[-1]
+
+    def _verificar_todos(self, lote):
+        caminhos = [d["caminho"] for d in lote]
+        self._abrir(caminhos[0], lote=caminhos)
     def _procurar(self):
         pasta = self._pasta() or os.path.expanduser("~")
         tipos = [("PDF", "*.pdf")] if self.tipo_doc == "pdf" else [("Modelos IFC", "*.ifc")]
@@ -235,12 +257,12 @@ class TelaVerificacao(tk.Frame):
         if caminho:
             self._abrir(caminho)
 
-    def _abrir(self, caminho):
+    def _abrir(self, caminho, lote=None):
         obra = self.cb_obra.get().strip().upper()
         disciplina = self.cb_disciplina.get().strip()
         projetista = self.cb_projetista.get().strip()
         self.app.abrir_documento(caminho, self.tipo_doc, obra=obra or None, disciplina=disciplina or None,
-                                 atribuido=projetista)
+                                 atribuido=projetista, lote=lote)
 
     # ---------- acompanhar ----------
     def _montar_acompanhamento(self, corpo):
