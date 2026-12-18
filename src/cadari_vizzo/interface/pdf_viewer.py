@@ -509,6 +509,11 @@ class PDFViewerFrame(tk.Frame):
         self.canvas.bind("<ButtonPress-1>", self.on_press)
         self.canvas.bind("<B1-Motion>", self.on_drag)
         self.canvas.bind("<ButtonRelease-1>", self.on_release)
+        # [9] botão do meio (clique na rodinha): clique volta para Selecionar,
+        # arrastar move a prancha sem trocar a ferramenta (como em CAD)
+        self.canvas.bind("<ButtonPress-2>", self._meio_pressionado)
+        self.canvas.bind("<B2-Motion>", self._meio_arrastado)
+        self.canvas.bind("<ButtonRelease-2>", self._meio_solto)
         self.canvas.bind("<Control-MouseWheel>", self.zoom_com_mouse)
         self.canvas.bind("<Control-Button-4>", self.zoom_com_mouse)
         self.canvas.bind("<Control-Button-5>", self.zoom_com_mouse)
@@ -588,6 +593,41 @@ class PDFViewerFrame(tk.Frame):
             self._abrir_painel_problemas()
         self.canvas.focus_set()
 
+    # Arraste menor que isso (em pixels) ainda conta como clique.
+    LIMITE_CLIQUE_MEIO = 4
+
+    def _meio_pressionado(self, event):
+        self._meio_inicio = (event.x, event.y)
+        self._meio_arrastou = False
+        self.canvas.scan_mark(event.x, event.y)
+
+    def _meio_arrastado(self, event):
+        inicio = getattr(self, "_meio_inicio", None)
+        if inicio is None or not self.pdf_document:
+            return
+        if not self._meio_arrastou:
+            if max(abs(event.x - inicio[0]), abs(event.y - inicio[1])) < self.LIMITE_CLIQUE_MEIO:
+                return
+            self._meio_arrastou = True
+            self._meio_cursor = self.canvas.cget("cursor")
+            self.canvas.config(cursor="fleur")
+        self.canvas.scan_dragto(event.x, event.y, gain=1)
+
+    def _meio_solto(self, event):
+        """Clique com o botão do meio: volta para Selecionar, cancelando o
+        comentário ou a medição em andamento (como o Esc). Arraste: só move
+        a prancha e devolve o cursor da ferramenta atual."""
+        if getattr(self, "_meio_inicio", None) is None:
+            return
+        arrastou = self._meio_arrastou
+        self._meio_inicio = None
+        self._meio_arrastou = False
+        if arrastou:
+            self.canvas.config(cursor=getattr(self, "_meio_cursor", "") or "arrow")
+            return
+        if self.local_pendente or self.current_tool != "pan" or self._limpar_medicao():
+            self.set_tool("pan")
+
     def _abrir_painel_problemas(self):
         """Quem escolhe Comentar vai escrever um problema: o painel aparece
         (se estava escondido) já na seção Problemas, saindo de Certificação
@@ -636,6 +676,8 @@ class PDFViewerFrame(tk.Frame):
             (("Shift", "Roda"), "Rolar na horizontal"),
             (("Ctrl", "Roda"), "Zoom no mouse"),
             (("Arrastar",), "Com Selecionar: mover a prancha ou o selo"),
+            (("Clique na roda",), "Voltar para Selecionar"),
+            (("Arrastar com a roda",), "Mover a prancha, com qualquer ferramenta"),
         ]
         teclado = dict(self.ATALHOS_TECLADO)
         return ([("Ferramentas", ferramentas), ("Comentário", teclado["Comentário"])],
